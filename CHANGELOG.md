@@ -2,6 +2,14 @@
 
 Formato de [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones con [SemVer](https://semver.org/lang/es/).
 
+## [0.1.1] - 2026-10-30
+
+### Corregido
+
+- La verificación muestra fechas DD/MM/AAAA y cantidades con formato de Ecuador, e indica la fecha de los documentos vencidos.
+- La auditoría filtra desde y hasta por días en hora de Ecuador.
+- No se puede dejar el sistema sin un usuario activo que administre usuarios (al cambiar roles, permisos de un rol o desactivar).
+
 ## [0.1.0] - 2026-10-30
 
 ### Añadido
