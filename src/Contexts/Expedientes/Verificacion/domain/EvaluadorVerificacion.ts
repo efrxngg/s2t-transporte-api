@@ -22,6 +22,8 @@ export type CargaAVerificar = {
   internacional: boolean;
   fechaCargue: string;
   tipoVehiculoId: number;
+  /** Días de tránsito de la cotización; con ellos se decide si hace falta auxiliar. */
+  transitoDias?: number;
 };
 
 /** Unidades y choferes ya comprometidos en otros expedientes aprobados que se cruzan en fecha. */
@@ -182,7 +184,14 @@ export function evaluarUnidades(datos: DatosVerificacion, carga: CargaAVerificar
       unidadId: u.id,
       placaTracto: u.placaTracto,
       placaRemolque: u.placaRemolque,
-      descripcion: [u.marca, u.anio, tipo?.nombre].filter(Boolean).join(" · "),
+      descripcion: [
+        [u.marca, u.modelo, u.anio].filter(Boolean).join(" "),
+        [u.remolqueMarca, u.remolqueAnio].filter(Boolean).join(" "),
+        u.contenedorNumero ? `contenedor ${u.contenedorNumero}` : null,
+        tipo?.nombre,
+      ]
+        .filter(Boolean)
+        .join(" · "),
       habilitacionCan: u.habilitacionCan,
       flota: transportista
         ? { tipo: transportista.tipo, razonSocial: transportista.razonSocial, estado: transportista.estado }
@@ -299,5 +308,13 @@ export function requisitosDeLaCarga(carga: CargaAVerificar, datos: DatosVerifica
     internacional: carga.internacional,
     fechaCargue: carga.fechaCargue,
     licenciaMinima: regla?.licenciaMinima ?? null,
+    auxiliarDesdeHoras: regla?.auxiliarDesdeHoras ?? null,
+    requiereAuxiliar: requiereAuxiliar(regla, carga.transitoDias),
   };
+}
+
+/** El auxiliar es obligatorio cuando las horas de tránsito superan las de la regla (R28). */
+export function requiereAuxiliar(regla: Regla | null, transitoDias: number | undefined): boolean {
+  if (regla?.auxiliarDesdeHoras == null || transitoDias == null) return false;
+  return transitoDias * 24 > regla.auxiliarDesdeHoras;
 }

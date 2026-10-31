@@ -42,6 +42,12 @@ export class AprobacionService {
       problemas.push(`La unidad ${unidad?.placaTracto ?? asignacion.unidadId} no cumple`);
     if (chofer?.resultado !== "CUMPLE")
       problemas.push(`El chofer ${chofer?.nombre ?? asignacion.choferId} no está apto`);
+    const auxiliar = asignacion.auxiliarId ? ev.choferes.find((c) => c.choferId === asignacion.auxiliarId) : undefined;
+    if (ev.requisitos.requiereAuxiliar && !asignacion.auxiliarId) {
+      problemas.push(`la ruta exige conductor auxiliar (más de ${ev.requisitos.auxiliarDesdeHoras} horas de tránsito)`);
+    } else if (asignacion.auxiliarId && auxiliar?.resultado !== "CUMPLE") {
+      problemas.push(`El auxiliar ${auxiliar?.nombre ?? asignacion.auxiliarId} no está apto`);
+    }
     if (problemas.length) {
       throw new ReglaIncumplida(
         `${problemas.join(" y ")}: la solicitud no se puede aprobar`,
@@ -49,6 +55,7 @@ export class AprobacionService {
         {
           unidad: unidad?.criterios,
           chofer: chofer?.criterios,
+          auxiliar: auxiliar?.criterios,
         },
       );
     }
@@ -60,7 +67,8 @@ export class AprobacionService {
         .set({
           resultadoUnidad: "CUMPLE",
           resultadoChofer: "CUMPLE",
-          detalle: { requisitos: ev.requisitos, unidad, chofer },
+          resultadoAuxiliar: auxiliar ? "CUMPLE" : null,
+          detalle: { requisitos: ev.requisitos, unidad, chofer, auxiliar: auxiliar ?? null },
         })
         .where(eq(asignaciones.id, asignacion.id));
       await tx
@@ -78,6 +86,7 @@ export class AprobacionService {
           estado: "APROBADO",
           unidadId: asignacion.unidadId,
           choferId: asignacion.choferId,
+          auxiliarId: asignacion.auxiliarId,
         },
       );
     });

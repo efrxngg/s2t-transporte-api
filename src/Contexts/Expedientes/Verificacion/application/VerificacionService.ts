@@ -40,8 +40,10 @@ export class VerificacionService {
         ? {
             unidadId: asignacion.unidadId,
             choferId: asignacion.choferId,
+            auxiliarId: asignacion.auxiliarId,
             resultadoUnidad: asignacion.resultadoUnidad,
             resultadoChofer: asignacion.resultadoChofer,
+            resultadoAuxiliar: asignacion.resultadoAuxiliar,
             verificadoEn: asignacion.verificadoEn,
           }
         : null,
@@ -49,7 +51,13 @@ export class VerificacionService {
   }
 
   /** Guarda la unidad y el chofer elegidos con lo que la verificación mostró en ese momento. */
-  async asignar(actor: Actor, expedienteId: number, unidadId: number, choferId: number) {
+  async asignar(
+    actor: Actor,
+    expedienteId: number,
+    unidadId: number,
+    choferId: number,
+    auxiliarId: number | null = null,
+  ) {
     const exp = await this.expedientes.expediente(expedienteId);
     if (exp.estado !== "SOLICITADO" && exp.estado !== "COTIZADO") {
       throw new ReglaIncumplida("El expediente ya tiene una decisión", "ESTADO_INVALIDO");
@@ -62,13 +70,26 @@ export class VerificacionService {
     if (!unidad.seleccionable)
       throw new ReglaIncumplida(`La unidad ${unidad.placaTracto} no cumple`, "UNIDAD_NO_ELEGIBLE");
     if (!chofer.seleccionable) throw new ReglaIncumplida(`El chofer ${chofer.nombre} no cumple`, "CHOFER_NO_ELEGIBLE");
+    let auxiliar: (typeof ev.choferes)[number] | null = null;
+    if (auxiliarId != null) {
+      if (auxiliarId === choferId) {
+        throw new ReglaIncumplida("El auxiliar debe ser otra persona", "AUXILIAR_IGUAL_AL_CHOFER");
+      }
+      auxiliar = ev.choferes.find((c) => c.choferId === auxiliarId) ?? null;
+      if (!auxiliar) throw new NoEncontrado("Chofer activo", auxiliarId);
+      if (!auxiliar.seleccionable) {
+        throw new ReglaIncumplida(`El auxiliar ${auxiliar.nombre} no cumple`, "AUXILIAR_NO_ELEGIBLE");
+      }
+    }
 
     const valores = {
       unidadId,
       choferId,
       resultadoUnidad: unidad.resultado,
       resultadoChofer: chofer.resultado,
-      detalle: { requisitos: ev.requisitos, unidad, chofer },
+      auxiliarId,
+      resultadoAuxiliar: auxiliar?.resultado ?? null,
+      detalle: { requisitos: ev.requisitos, unidad, chofer, auxiliar },
       verificadoPor: actor.usuarioId,
       verificadoEn: ahora(),
     };
@@ -83,6 +104,8 @@ export class VerificacionService {
         choferId,
         resultadoUnidad: unidad.resultado,
         resultadoChofer: chofer.resultado,
+        auxiliarId,
+        resultadoAuxiliar: auxiliar?.resultado ?? null,
       });
     });
     return this.expedientes.detalle(expedienteId);
@@ -117,6 +140,7 @@ export class VerificacionService {
         numero: expedientes.numero,
         unidadId: asignaciones.unidadId,
         choferId: asignaciones.choferId,
+        auxiliarId: asignaciones.auxiliarId,
         fechaCargue: solicitudes.fechaCargue,
         transitoDias: cotizaciones.transitoDias,
       })
@@ -131,6 +155,7 @@ export class VerificacionService {
       if (f.fechaCargue <= fin && fechaCargue <= finOtro) {
         ocupacion.unidades.set(f.unidadId, f.numero);
         ocupacion.choferes.set(f.choferId, f.numero);
+        if (f.auxiliarId != null) ocupacion.choferes.set(f.auxiliarId, f.numero);
       }
     }
     return ocupacion;
