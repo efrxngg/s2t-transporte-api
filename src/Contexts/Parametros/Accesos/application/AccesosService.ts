@@ -245,6 +245,17 @@ export class AccesosService {
     return this.usuario(id);
   }
 
+  /** Nombre y cargo, para firmas como el «Elaborado por» de la cotización. */
+  async resumenUsuarios(ids: number[]): Promise<Map<number, { nombre: string; cargo: string }>> {
+    const unicos = [...new Set(ids.filter((x) => Number.isInteger(x)))];
+    if (!unicos.length) return new Map();
+    const filas = await this.db
+      .select({ id: usuarios.id, nombre: usuarios.nombre, cargo: usuarios.cargo })
+      .from(usuarios)
+      .where(inArray(usuarios.id, unicos));
+    return new Map(filas.map((f) => [f.id, { nombre: f.nombre, cargo: f.cargo }]));
+  }
+
   async nombres(ids: number[]): Promise<Map<number, string>> {
     const unicos = [...new Set(ids.filter((x) => Number.isInteger(x)))];
     if (!unicos.length) return new Map();

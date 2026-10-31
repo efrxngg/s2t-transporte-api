@@ -46,6 +46,14 @@ export class ParametrosFacade {
   nombresUsuarios(ids: number[]) {
     return this.accesos.nombres(ids);
   }
+
+  usuarios(ids: number[]) {
+    return this.accesos.resumenUsuarios(ids);
+  }
+
+  tiposDocumentoDe(aplicaA: "UNIDAD" | "CHOFER" | "TRANSPORTISTA" | "CLIENTE") {
+    return this.flota.tiposDocumentoDe(aplicaA);
+  }
 }
 
 // Reglas de documentos y licencias que la verificación aplica sobre los datos de parámetros.

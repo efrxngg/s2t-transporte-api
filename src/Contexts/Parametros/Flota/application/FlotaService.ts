@@ -1,14 +1,17 @@
 import { and, asc, eq } from "drizzle-orm";
 import type { Auditoria } from "../../../Shared/application/Auditoria";
 import type { Actor } from "../../../Shared/domain/Actor";
+import { type ArchivoSubido, validarArchivo } from "../../../Shared/domain/Archivo";
 import { dec, usd } from "../../../Shared/domain/Dinero";
 import { Conflicto, NoEncontrado, ReglaIncumplida } from "../../../Shared/domain/errors";
 import { ahora, hoy } from "../../../Shared/domain/Fecha";
+import type { AlmacenAdjuntos } from "../../../Shared/infrastructure/AlmacenAdjuntos";
 import type { Db } from "../../../Shared/infrastructure/persistence/db";
 import {
   choferes,
   clasesCarga,
   documentos,
+  fotosUnidad,
   reglasChofer,
   tiposDocumento,
   tiposVehiculo,
@@ -37,7 +40,21 @@ export type DatosUnidad = {
   placaTracto: string;
   placaRemolque: string | null;
   marca: string | null;
+  modelo: string | null;
   anio: string | null;
+  color: string | null;
+  vin: string | null;
+  paisMatricula: string | null;
+  remolqueMarca: string | null;
+  remolqueTipo: string | null;
+  remolqueAnio: string | null;
+  remolquePais: string | null;
+  remolqueHabilitacion: string | null;
+  contenedorNumero: string | null;
+  contenedorTipo: string | null;
+  contenedorTaraKg: string | null;
+  contenedorCapacidad: string | null;
+  contenedorSello: string | null;
   tipoVehiculoId: number | null;
   transportistaId: number;
   capacidadKg: string | null;
@@ -47,16 +64,22 @@ export type DatosUnidad = {
 };
 export type DatosChofer = {
   nombre: string;
+  tipoDocumento: "CEDULA" | "PASAPORTE" | "OTRO";
   documento: string;
   nacionalidad: string | null;
+  fechaNacimiento: string | null;
+  direccion: string | null;
+  telefono: string | null;
+  correo: string | null;
   licenciaNumero: string | null;
   licenciaCategoria: string | null;
+  licenciaPais: string | null;
   experienciaAnios: number | null;
   transportistaId: number;
 };
 export type DatosTipoDocumento = {
   nombre: string;
-  aplicaA: "UNIDAD" | "CHOFER" | "TRANSPORTISTA";
+  aplicaA: "UNIDAD" | "CHOFER" | "TRANSPORTISTA" | "CLIENTE";
   obligatorio: boolean;
   soloInternacional: boolean;
   conVencimiento: boolean;
@@ -83,10 +106,17 @@ type Entidad = "tipo_vehiculo" | "transportista" | "unidad" | "chofer" | "tipo_d
 
 const medida = (v: string | null) => (v == null || v === "" ? null : usd(dec(v)));
 
+/** Lo que se devuelve de un documento: sin la clave interna del archivo. */
+function sinClave<T extends { archivoClave: string | null }>(doc: T) {
+  const { archivoClave, ...resto } = doc;
+  return { ...resto, tieneArchivo: archivoClave != null };
+}
+
 export class FlotaService {
   constructor(
     private readonly db: Db,
     private readonly auditoria: Auditoria,
+    private readonly almacen: AlmacenAdjuntos,
   ) {}
 
   // ---------- Catálogos ----------
@@ -236,8 +266,10 @@ export class FlotaService {
       ...datos,
       placaTracto: placa,
       placaRemolque: datos.placaRemolque?.trim().toUpperCase() || null,
+      vin: datos.vin?.trim().toUpperCase() || null,
       capacidadKg: medida(datos.capacidadKg),
       volumenM3: medida(datos.volumenM3),
+      contenedorTaraKg: medida(datos.contenedorTaraKg),
     };
     const anterior = id ? await this.obtenerUnidad(id) : null;
     return this.db.transaction(async (tx) => {
@@ -353,6 +385,11 @@ export class FlotaService {
 
   // ---------- Documentos ----------
 
+  /** Tipos activos de documento de un titular; Expedientes los usa para los documentos del cliente. */
+  async tiposDocumentoDe(aplicaA: "UNIDAD" | "CHOFER" | "TRANSPORTISTA" | "CLIENTE") {
+    return (await this.tiposDocumento()).filter((t) => t.aplicaA === aplicaA && t.activo);
+  }
+
   tiposDocumento() {
     return this.db.select().from(tiposDocumento).orderBy(asc(tiposDocumento.aplicaA), asc(tiposDocumento.orden));
   }
@@ -395,7 +432,7 @@ export class FlotaService {
     const fecha = hoy();
     return tipos.map((tipo) => {
       const doc = docs.find((d) => d.tipoDocumentoId === tipo.id);
-      return { tipo, documento: doc ?? null, estado: estadoDocumento(tipo, doc, fecha, fecha) };
+      return { tipo, documento: doc ? sinClave(doc) : null, estado: estadoDocumento(tipo, doc, fecha, fecha) };
     });
   }
 
@@ -405,6 +442,7 @@ export class FlotaService {
     if (!tipo) throw new NoEncontrado("Tipo de documento", datos.tipoDocumentoId);
     const titulares = [datos.unidadId, datos.choferId, datos.transportistaId].filter((x) => x != null);
     if (titulares.length !== 1) throw new ReglaIncumplida("El documento debe tener un solo titular");
+    if (tipo.aplicaA === "CLIENTE") throw new ReglaIncumplida(`${tipo.nombre} se registra en la ficha del cliente`);
     const esperado = { UNIDAD: datos.unidadId, CHOFER: datos.choferId, TRANSPORTISTA: datos.transportistaId }[
       tipo.aplicaA
     ];
@@ -436,8 +474,78 @@ export class FlotaService {
             .returning();
       if (!fila) throw new Error("No se guardó el documento");
       await this.auditoria.registrar(tx, actor, "documento.guardar", "documento", fila.id, anterior ?? null, valores);
-      return fila;
+      return sinClave(fila);
     });
+  }
+
+  /** Guarda el archivo del documento (PDF o imagen); uno nuevo reemplaza al anterior. */
+  async subirArchivoDocumento(actor: Actor, documentoId: number, archivo: ArchivoSubido) {
+    const [doc] = await this.db.select().from(documentos).where(eq(documentos.id, documentoId));
+    if (!doc) throw new NoEncontrado("Documento", documentoId);
+    const { nombre, mime, extension, tamano } = validarArchivo(archivo, ["pdf", "jpg", "png"]);
+    const clave = `documentos/${documentoId}/${crypto.randomUUID()}${extension}`;
+    await this.almacen.guardar(clave, archivo.contenido);
+    const valores = {
+      archivoClave: clave,
+      archivoNombre: nombre,
+      archivoMime: mime,
+      archivoTamano: tamano,
+      archivoSubidoPor: actor.usuarioId,
+      archivoSubidoEn: ahora(),
+    };
+    const [fila] = await this.db.update(documentos).set(valores).where(eq(documentos.id, documentoId)).returning();
+    if (!fila) throw new Error("No se guardó el archivo");
+    await this.auditoria.registrar(this.db, actor, "documento.archivo", "documento", documentoId, doc.archivoNombre, {
+      nombre,
+      tamano,
+    });
+    return sinClave(fila);
+  }
+
+  async descargarArchivoDocumento(documentoId: number) {
+    const [doc] = await this.db.select().from(documentos).where(eq(documentos.id, documentoId));
+    if (!doc?.archivoClave) throw new NoEncontrado("Archivo del documento", documentoId);
+    const contenido = await this.almacen.leer(doc.archivoClave);
+    if (!contenido) throw new NoEncontrado("Archivo del documento", documentoId);
+    return { nombre: doc.archivoNombre ?? "documento", mime: doc.archivoMime ?? "application/octet-stream", contenido };
+  }
+
+  // ---------- Fotos de la unidad ----------
+
+  async fotosDe(unidadId: number) {
+    await this.obtenerUnidad(unidadId);
+    const filas = await this.db
+      .select()
+      .from(fotosUnidad)
+      .where(eq(fotosUnidad.unidadId, unidadId))
+      .orderBy(asc(fotosUnidad.id));
+    return filas.map(({ clave: _clave, ...f }) => f);
+  }
+
+  async subirFoto(actor: Actor, unidadId: number, archivo: ArchivoSubido) {
+    await this.obtenerUnidad(unidadId);
+    const { nombre, mime, extension, tamano } = validarArchivo(archivo, ["jpg", "png"]);
+    const clave = `unidades/${unidadId}/${crypto.randomUUID()}${extension}`;
+    await this.almacen.guardar(clave, archivo.contenido);
+    const [fila] = await this.db
+      .insert(fotosUnidad)
+      .values({ unidadId, nombre, mime, tamano, clave, subidoPor: actor.usuarioId, subidoEn: ahora() })
+      .returning();
+    if (!fila) throw new Error("No se guardó la foto");
+    await this.auditoria.registrar(this.db, actor, "unidad.foto", "unidad", unidadId, null, {
+      fotoId: fila.id,
+      nombre,
+    });
+    const { clave: _clave, ...foto } = fila;
+    return foto;
+  }
+
+  async descargarFoto(unidadId: number, fotoId: number) {
+    const [foto] = await this.db.select().from(fotosUnidad).where(eq(fotosUnidad.id, fotoId));
+    if (!foto || foto.unidadId !== unidadId) throw new NoEncontrado("Foto", fotoId);
+    const contenido = await this.almacen.leer(foto.clave);
+    if (!contenido) throw new NoEncontrado("Archivo de la foto", fotoId);
+    return { nombre: foto.nombre, mime: foto.mime, contenido };
   }
 
   /** Documentos que entraron en su ventana de alerta o ya vencieron, con su unidad o chofer. */

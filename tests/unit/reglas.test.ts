@@ -320,7 +320,7 @@ function datosBase(): DatosVerificacion {
         ...sello,
       },
     ],
-  } as DatosVerificacion;
+  } as unknown as DatosVerificacion;
 }
 
 const carga: CargaAVerificar = {

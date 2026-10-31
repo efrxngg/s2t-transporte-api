@@ -153,8 +153,25 @@ export const unidades = sqliteTable(
     id: integer("id").primaryKey({ autoIncrement: true }),
     placaTracto: text("placa_tracto").notNull(),
     placaRemolque: text("placa_remolque"),
+    // Tracto camión (formato 5 · Registro de vehículo)
     marca: text("marca"),
+    modelo: text("modelo"),
     anio: text("anio"),
+    color: text("color"),
+    vin: text("vin"),
+    paisMatricula: text("pais_matricula"),
+    // Remolque o semirremolque
+    remolqueMarca: text("remolque_marca"),
+    remolqueTipo: text("remolque_tipo"),
+    remolqueAnio: text("remolque_anio"),
+    remolquePais: text("remolque_pais"),
+    remolqueHabilitacion: text("remolque_habilitacion"),
+    // Contenedor, si aplica
+    contenedorNumero: text("contenedor_numero"),
+    contenedorTipo: text("contenedor_tipo"),
+    contenedorTaraKg: text("contenedor_tara_kg"),
+    contenedorCapacidad: text("contenedor_capacidad"),
+    contenedorSello: text("contenedor_sello"),
     tipoVehiculoId: integer("tipo_vehiculo_id"),
     transportistaId: integer("transportista_id").notNull(),
     // Capacidad real de la unidad; sin ella la verificación queda Por confirmar.
@@ -177,7 +194,16 @@ export const choferes = sqliteTable(
     nacionalidad: text("nacionalidad"),
     licenciaNumero: text("licencia_numero"),
     licenciaCategoria: text("licencia_categoria"),
+    licenciaPais: text("licencia_pais"),
     experienciaAnios: integer("experiencia_anios"),
+    // Datos personales (formato 5 · Registro conductor y auxiliar)
+    tipoDocumento: text("tipo_documento", { enum: ["CEDULA", "PASAPORTE", "OTRO"] })
+      .notNull()
+      .default("CEDULA"),
+    fechaNacimiento: text("fecha_nacimiento"),
+    direccion: text("direccion"),
+    telefono: text("telefono"),
+    correo: text("correo"),
     transportistaId: integer("transportista_id").notNull(),
     ...auditoriaCambio,
     ...desactivacion,
@@ -190,7 +216,7 @@ export const tiposDocumento = sqliteTable("par_tipos_documento", {
   // Código fijo para los documentos que la verificación muestra en su propia columna.
   codigo: text("codigo").unique(),
   nombre: text("nombre").notNull(),
-  aplicaA: text("aplica_a", { enum: ["UNIDAD", "CHOFER", "TRANSPORTISTA"] }).notNull(),
+  aplicaA: text("aplica_a", { enum: ["UNIDAD", "CHOFER", "TRANSPORTISTA", "CLIENTE"] }).notNull(),
   obligatorio: integer("obligatorio", { mode: "boolean" }).notNull().default(true),
   soloInternacional: integer("solo_internacional", { mode: "boolean" }).notNull().default(false),
   conVencimiento: integer("con_vencimiento", { mode: "boolean" }).notNull().default(true),
@@ -210,6 +236,13 @@ export const documentos = sqliteTable(
     transportistaId: integer("transportista_id"),
     numero: text("numero"),
     vence: text("vence"),
+    // Archivo del documento (R31): PDF o imagen guardado en el almacén de adjuntos.
+    archivoClave: text("archivo_clave"),
+    archivoNombre: text("archivo_nombre"),
+    archivoMime: text("archivo_mime"),
+    archivoTamano: integer("archivo_tamano"),
+    archivoSubidoPor: integer("archivo_subido_por"),
+    archivoSubidoEn: text("archivo_subido_en"),
     ...auditoriaCambio,
   },
   (t) => [
@@ -217,6 +250,21 @@ export const documentos = sqliteTable(
     index("par_documentos_chofer").on(t.choferId),
     index("par_documentos_transportista").on(t.transportistaId),
   ],
+);
+
+export const fotosUnidad = sqliteTable(
+  "par_fotos_unidad",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    unidadId: integer("unidad_id").notNull(),
+    nombre: text("nombre").notNull(),
+    mime: text("mime").notNull(),
+    tamano: integer("tamano").notNull(),
+    clave: text("clave").notNull(),
+    subidoPor: integer("subido_por").notNull(),
+    subidoEn: text("subido_en").notNull(),
+  },
+  (t) => [index("par_fotos_unidad_unidad").on(t.unidadId)],
 );
 
 export const reglasChofer = sqliteTable("par_reglas_chofer", {

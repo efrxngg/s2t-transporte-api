@@ -1,4 +1,4 @@
-import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
 // Tablas del módulo de expedientes. Los ids de rutas, unidades, choferes y usuarios
 // apuntan al módulo de parámetros sin llave foránea: cada módulo es dueño de sus tablas.
@@ -17,9 +17,35 @@ export const clientes = sqliteTable("exp_clientes", {
   telefono: text("telefono"),
   correo: text("correo"),
   estado: text("estado", { enum: ["PROSPECTO", "REGISTRADO"] }).notNull(),
+  registradoPor: integer("registrado_por"),
+  registradoEn: text("registrado_en"),
+  actualizadoPor: integer("actualizado_por"),
+  actualizadoEn: text("actualizado_en"),
   creadoPor: integer("creado_por"),
   creadoEn: text("creado_en").notNull(),
 });
+
+/** Los 9 documentos del registro de cliente (formato 4); el tipo viene de parámetros. */
+export const clienteDocumentos = sqliteTable(
+  "exp_cliente_documentos",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    clienteId: integer("cliente_id").notNull(),
+    tipoDocumentoId: integer("tipo_documento_id").notNull(),
+    numero: text("numero"),
+    vence: text("vence"),
+    // Archivo del documento (R31): PDF o imagen guardado en el almacén de adjuntos.
+    archivoClave: text("archivo_clave"),
+    archivoNombre: text("archivo_nombre"),
+    archivoMime: text("archivo_mime"),
+    archivoTamano: integer("archivo_tamano"),
+    archivoSubidoPor: integer("archivo_subido_por"),
+    archivoSubidoEn: text("archivo_subido_en"),
+    actualizadoPor: integer("actualizado_por"),
+    actualizadoEn: text("actualizado_en"),
+  },
+  (t) => [uniqueIndex("exp_cliente_documentos_tipo").on(t.clienteId, t.tipoDocumentoId)],
+);
 
 export const expedientes = sqliteTable(
   "exp_expedientes",
@@ -136,8 +162,11 @@ export const asignaciones = sqliteTable("exp_asignaciones", {
   expedienteId: integer("expediente_id").notNull().unique(),
   unidadId: integer("unidad_id").notNull(),
   choferId: integer("chofer_id").notNull(),
+  // Conductor auxiliar: obligatorio cuando el tránsito supera las horas de la regla (R28).
+  auxiliarId: integer("auxiliar_id"),
   resultadoUnidad: text("resultado_unidad").$type<ResultadoVerificacion>().notNull(),
   resultadoChofer: text("resultado_chofer").$type<ResultadoVerificacion>().notNull(),
+  resultadoAuxiliar: text("resultado_auxiliar").$type<ResultadoVerificacion>(),
   // Lo que vio quien verificó: unidad, chofer y cada regla evaluada.
   detalle: text("detalle", { mode: "json" }).notNull(),
   verificadoPor: integer("verificado_por").notNull(),
