@@ -1,0 +1,239 @@
+import type { Hono } from "hono";
+import type { Contenedor } from "../container";
+import { documentador } from "../controllers/contrato";
+import { type Env, idParam } from "../controllers/http";
+import * as S from "../schemas";
+
+export function rutasDeAccesos(app: Hono<Env>, k: Contenedor) {
+  const d = documentador("Accesos");
+
+  app.get(
+    "/accesos/contexto",
+    d.op("get", "/accesos/contexto", "Usuario y permisos del rol con que entró"),
+    async (c) => {
+      const { usuarioId, rol } = c.get("actor");
+      return c.json(await k.accesos.contexto(usuarioId, rol ?? ""));
+    },
+  );
+  app.post(
+    "/accesos/ingreso",
+    d.op("post", "/accesos/ingreso", "Registrar el ingreso del usuario elegido"),
+    async (c) => {
+      const { usuarioId, rol } = c.get("actor");
+      return c.json(await k.accesos.registrarIngreso(usuarioId, rol ?? ""));
+    },
+  );
+  app.get("/accesos/usuarios", d.op("get", "/accesos/usuarios", "Usuarios con roles y permisos efectivos"), async (c) =>
+    c.json(await k.accesos.listarUsuarios()),
+  );
+  app.post("/accesos/usuarios", d.json("post", "/accesos/usuarios", "Crear usuario", S.UsuarioNuevo), async (c) => {
+    const { roles, ...datos } = c.req.valid("json");
+    return c.json(await k.accesos.crearUsuario(c.get("actor"), datos, roles), 201);
+  });
+  app.put("/accesos/usuarios/:id", d.json("put", "/accesos/usuarios/:id", "Editar usuario", S.Usuario), async (c) =>
+    c.json(await k.accesos.editarUsuario(c.get("actor"), idParam(c), c.req.valid("json"))),
+  );
+  app.post(
+    "/accesos/usuarios/:id/estado",
+    d.json("post", "/accesos/usuarios/:id/estado", "Activar o desactivar usuario", S.CambioEstado),
+    async (c) => {
+      const { activo, motivo } = c.req.valid("json");
+      return c.json(await k.accesos.cambiarEstadoUsuario(c.get("actor"), idParam(c), activo, motivo));
+    },
+  );
+  app.put(
+    "/accesos/usuarios/:id/roles",
+    d.json("put", "/accesos/usuarios/:id/roles", "Asignar roles al usuario", S.RolesDeUsuario),
+    async (c) => c.json(await k.accesos.asignarRoles(c.get("actor"), idParam(c), c.req.valid("json").roles)),
+  );
+  app.get("/accesos/roles", d.op("get", "/accesos/roles", "Roles con sus permisos"), async (c) =>
+    c.json(await k.accesos.listarRoles()),
+  );
+  app.post("/accesos/roles", d.json("post", "/accesos/roles", "Crear rol", S.Rol), async (c) =>
+    c.json(await k.accesos.crearRol(c.get("actor"), c.req.valid("json")), 201),
+  );
+  app.put("/accesos/roles/:id", d.json("put", "/accesos/roles/:id", "Editar rol y sus permisos", S.Rol), async (c) =>
+    c.json(await k.accesos.editarRol(c.get("actor"), idParam(c), c.req.valid("json"))),
+  );
+  app.get("/accesos/permisos", d.op("get", "/accesos/permisos", "Catálogo de permisos"), async (c) =>
+    c.json(await k.accesos.catalogo()),
+  );
+  app.get("/auditoria", d.query("get", "/auditoria", "Consultar auditoría", S.ConsultaAuditoria), async (c) => {
+    const filtro = c.req.valid("query");
+    const filas = await k.auditoria.consultar(filtro);
+    const nombres = await k.accesos.nombres(filas.map((f) => f.usuarioId));
+    return c.json(filas.map((f) => ({ ...f, usuario: nombres.get(f.usuarioId) ?? `#${f.usuarioId}` })));
+  });
+}
+
+export function rutasDeParametros(app: Hono<Env>, k: Contenedor) {
+  const r = documentador("Rutas y tarifas");
+
+  app.get("/rutas", r.op("get", "/rutas", "Rutas autorizadas (activas=true para cotizar)"), async (c) =>
+    c.json(await k.rutas.listar(c.req.query("activas") === "true")),
+  );
+  app.post("/rutas", r.json("post", "/rutas", "Crear ruta", S.Ruta), async (c) =>
+    c.json(await k.rutas.crear(c.get("actor"), c.req.valid("json")), 201),
+  );
+  app.put("/rutas/:id", r.json("put", "/rutas/:id", "Editar ruta", S.Ruta), async (c) =>
+    c.json(await k.rutas.editar(c.get("actor"), idParam(c), c.req.valid("json"))),
+  );
+  app.post(
+    "/rutas/:id/estado",
+    r.json("post", "/rutas/:id/estado", "Activar o desactivar ruta", S.CambioEstado),
+    async (c) => {
+      const { activo, motivo } = c.req.valid("json");
+      return c.json(await k.rutas.cambiarEstado(c.get("actor"), idParam(c), activo, motivo));
+    },
+  );
+  app.get("/tarifas", r.op("get", "/tarifas", "Tabla ruta × tipo de vehículo"), async (c) =>
+    c.json(await k.tarifas.matriz()),
+  );
+  app.put("/tarifas", r.json("put", "/tarifas", "Cambiar tarifa autorizada", S.Tarifa), async (c) =>
+    c.json(await k.tarifas.guardar(c.get("actor"), c.req.valid("json"))),
+  );
+  app.get(
+    "/tarifas/:id/historial",
+    r.op("get", "/tarifas/:id/historial", "Historial de cambios de la tarifa"),
+    async (c) => {
+      const filas = await k.tarifas.historial(idParam(c));
+      const nombres = await k.accesos.nombres(filas.map((f) => f.usuarioId));
+      return c.json(filas.map((f) => ({ ...f, usuario: nombres.get(f.usuarioId) ?? `#${f.usuarioId}` })));
+    },
+  );
+  app.get("/impuestos", r.op("get", "/impuestos", "IVA por tipo de servicio"), async (c) =>
+    c.json(await k.tarifas.listarImpuestos()),
+  );
+  app.put(
+    "/impuestos/:servicio",
+    r.json("put", "/impuestos/:servicio", "Cambiar IVA de un servicio", S.Impuesto),
+    async (c) => {
+      const servicio = c.req.param("servicio") === "NACIONAL" ? "NACIONAL" : "INTERNACIONAL";
+      return c.json(await k.tarifas.guardarImpuesto(c.get("actor"), servicio, c.req.valid("json").porcentaje));
+    },
+  );
+
+  const f = documentador("Flota");
+
+  app.get("/clases-carga", f.op("get", "/clases-carga", "Clases de carga"), async (c) =>
+    c.json(await k.flota.clasesCarga()),
+  );
+  app.get("/licencias", f.op("get", "/licencias", "Categorías de licencia, de menor a mayor"), (c) =>
+    c.json(k.flota.categoriasLicencia()),
+  );
+
+  app.get("/tipos-vehiculo", f.op("get", "/tipos-vehiculo", "Tipos de vehículo"), async (c) =>
+    c.json(await k.flota.tiposVehiculo()),
+  );
+  app.post("/tipos-vehiculo", f.json("post", "/tipos-vehiculo", "Crear tipo de vehículo", S.TipoVehiculo), async (c) =>
+    c.json(await k.flota.guardarTipoVehiculo(c.get("actor"), null, c.req.valid("json")), 201),
+  );
+  app.put(
+    "/tipos-vehiculo/:id",
+    f.json("put", "/tipos-vehiculo/:id", "Editar tipo de vehículo", S.TipoVehiculo),
+    async (c) => c.json(await k.flota.guardarTipoVehiculo(c.get("actor"), idParam(c), c.req.valid("json"))),
+  );
+
+  app.get("/transportistas", f.op("get", "/transportistas", "Transportistas propios y terceros"), async (c) =>
+    c.json(await k.flota.transportistas()),
+  );
+  app.post("/transportistas", f.json("post", "/transportistas", "Crear transportista", S.Transportista), async (c) =>
+    c.json(await k.flota.guardarTransportista(c.get("actor"), null, c.req.valid("json")), 201),
+  );
+  app.put(
+    "/transportistas/:id",
+    f.json("put", "/transportistas/:id", "Editar transportista", S.Transportista),
+    async (c) => c.json(await k.flota.guardarTransportista(c.get("actor"), idParam(c), c.req.valid("json"))),
+  );
+  app.post(
+    "/transportistas/:id/calificacion",
+    f.json("post", "/transportistas/:id/calificacion", "Calificar transportista tercero", S.Calificacion),
+    async (c) => {
+      const { estado, motivo } = c.req.valid("json");
+      return c.json(await k.flota.calificarTransportista(c.get("actor"), idParam(c), estado, motivo));
+    },
+  );
+
+  app.get("/unidades", f.op("get", "/unidades", "Unidades con tipo, flota y documentos"), async (c) =>
+    c.json(await k.flota.unidades()),
+  );
+  app.post("/unidades", f.json("post", "/unidades", "Crear unidad", S.Unidad), async (c) =>
+    c.json(await k.flota.guardarUnidad(c.get("actor"), null, c.req.valid("json")), 201),
+  );
+  app.put("/unidades/:id", f.json("put", "/unidades/:id", "Editar unidad", S.Unidad), async (c) =>
+    c.json(await k.flota.guardarUnidad(c.get("actor"), idParam(c), c.req.valid("json"))),
+  );
+
+  app.get("/choferes", f.op("get", "/choferes", "Choferes con flota y documentos"), async (c) =>
+    c.json(await k.flota.choferes()),
+  );
+  app.post("/choferes", f.json("post", "/choferes", "Crear chofer", S.Chofer), async (c) =>
+    c.json(await k.flota.guardarChofer(c.get("actor"), null, c.req.valid("json")), 201),
+  );
+  app.put("/choferes/:id", f.json("put", "/choferes/:id", "Editar chofer", S.Chofer), async (c) =>
+    c.json(await k.flota.guardarChofer(c.get("actor"), idParam(c), c.req.valid("json"))),
+  );
+
+  app.get("/unidades/:id/documentos", f.op("get", "/unidades/:id/documentos", "Documentos de la unidad"), async (c) =>
+    c.json(await k.flota.documentosDe({ unidadId: idParam(c) })),
+  );
+  app.get("/choferes/:id/documentos", f.op("get", "/choferes/:id/documentos", "Documentos del chofer"), async (c) =>
+    c.json(await k.flota.documentosDe({ choferId: idParam(c) })),
+  );
+  app.get(
+    "/transportistas/:id/documentos",
+    f.op("get", "/transportistas/:id/documentos", "Documentos del transportista"),
+    async (c) => c.json(await k.flota.documentosDe({ transportistaId: idParam(c) })),
+  );
+  app.put("/documentos", f.json("put", "/documentos", "Registrar o renovar un documento", S.Documento), async (c) =>
+    c.json(await k.flota.guardarDocumento(c.get("actor"), c.req.valid("json"))),
+  );
+  app.get(
+    "/documentos/por-vencer",
+    f.op("get", "/documentos/por-vencer", "Documentos en su ventana de alerta"),
+    async (c) => c.json(await k.flota.documentosPorVencer()),
+  );
+
+  app.get("/tipos-documento", f.op("get", "/tipos-documento", "Tipos de documento obligatorios"), async (c) =>
+    c.json(await k.flota.tiposDocumento()),
+  );
+  app.post(
+    "/tipos-documento",
+    f.json("post", "/tipos-documento", "Crear tipo de documento", S.TipoDocumento),
+    async (c) => c.json(await k.flota.guardarTipoDocumento(c.get("actor"), null, c.req.valid("json")), 201),
+  );
+  app.put(
+    "/tipos-documento/:id",
+    f.json("put", "/tipos-documento/:id", "Editar tipo de documento", S.TipoDocumento),
+    async (c) => c.json(await k.flota.guardarTipoDocumento(c.get("actor"), idParam(c), c.req.valid("json"))),
+  );
+
+  app.get("/reglas-chofer", f.op("get", "/reglas-chofer", "Reglas de calificación del chofer"), async (c) =>
+    c.json(await k.flota.reglas()),
+  );
+  app.post("/reglas-chofer", f.json("post", "/reglas-chofer", "Crear regla de calificación", S.Regla), async (c) =>
+    c.json(await k.flota.guardarRegla(c.get("actor"), null, c.req.valid("json")), 201),
+  );
+  app.put(
+    "/reglas-chofer/:id",
+    f.json("put", "/reglas-chofer/:id", "Editar regla de calificación", S.Regla),
+    async (c) => c.json(await k.flota.guardarRegla(c.get("actor"), idParam(c), c.req.valid("json"))),
+  );
+
+  // Desactivar sin borrar, con motivo, usuario y fecha.
+  const entidades = {
+    "tipos-vehiculo": "tipo_vehiculo",
+    transportistas: "transportista",
+    unidades: "unidad",
+    choferes: "chofer",
+    "tipos-documento": "tipo_documento",
+    "reglas-chofer": "regla_chofer",
+  } as const;
+  for (const [segmento, entidad] of Object.entries(entidades)) {
+    const ruta = `/${segmento}/:id/estado`;
+    app.post(ruta, f.json("post", ruta, "Activar o desactivar", S.CambioEstado), async (c) => {
+      const { activo, motivo } = c.req.valid("json");
+      return c.json(await k.flota.cambiarEstado(c.get("actor"), entidad, idParam(c), activo, motivo));
+    });
+  }
+}

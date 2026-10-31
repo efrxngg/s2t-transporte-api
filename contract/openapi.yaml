@@ -1,0 +1,3599 @@
+openapi: 3.1.0
+info:
+  title: s2t-transporte-api
+  version: 0.1.0
+  description: Módulos expedientes y parámetros del Módulo de Transporte SCRUM2TRANS. Solo la llama s2t-consola-bff, que envía el usuario y el rol en X-User y X-Role.
+servers:
+  - url: http://localhost:3002
+paths:
+  /salud:
+    get:
+      tags:
+        - Público
+      summary: Estado del servicio
+      operationId: getSalud
+      parameters: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+  /accesos/ingreso/usuarios:
+    get:
+      tags:
+        - Público
+      summary: Usuarios activos para el selector de ingreso
+      operationId: getAccesosIngresoUsuarios
+      parameters: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+  /accesos/contexto:
+    get:
+      tags:
+        - Accesos
+      summary: Usuario y permisos del rol con que entró
+      operationId: getAccesosContexto
+      parameters:
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+  /accesos/ingreso:
+    post:
+      tags:
+        - Accesos
+      summary: Registrar el ingreso del usuario elegido
+      operationId: postAccesosIngreso
+      parameters:
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+  /accesos/usuarios:
+    get:
+      tags:
+        - Accesos
+      summary: Usuarios con roles y permisos efectivos
+      operationId: getAccesosUsuarios
+      parameters:
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+    post:
+      tags:
+        - Accesos
+      summary: Crear usuario
+      operationId: postAccesosUsuarios
+      parameters:
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+      responses:
+        "201":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                nombre:
+                  type: string
+                  minLength: 1
+                  maxLength: 120
+                cedula:
+                  type: string
+                  minLength: 1
+                  maxLength: 20
+                correo:
+                  type: string
+                  format: email
+                cargo:
+                  type: string
+                  default: ""
+                  maxLength: 120
+                roles:
+                  type: array
+                  items:
+                    type: integer
+                    minimum: 1
+              required:
+                - nombre
+                - cedula
+                - correo
+                - roles
+  /accesos/usuarios/{id}:
+    put:
+      tags:
+        - Accesos
+      summary: Editar usuario
+      operationId: putAccesosUsuariosId
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                nombre:
+                  type: string
+                  minLength: 1
+                  maxLength: 120
+                cedula:
+                  type: string
+                  minLength: 1
+                  maxLength: 20
+                correo:
+                  type: string
+                  format: email
+                cargo:
+                  type: string
+                  default: ""
+                  maxLength: 120
+              required:
+                - nombre
+                - cedula
+                - correo
+  /accesos/usuarios/{id}/estado:
+    post:
+      tags:
+        - Accesos
+      summary: Activar o desactivar usuario
+      operationId: postAccesosUsuariosIdEstado
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+      responses:
+        "201":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                activo:
+                  type: boolean
+                motivo:
+                  type: string
+                  minLength: 1
+                  maxLength: 500
+              required:
+                - activo
+                - motivo
+  /accesos/usuarios/{id}/roles:
+    put:
+      tags:
+        - Accesos
+      summary: Asignar roles al usuario
+      operationId: putAccesosUsuariosIdRoles
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                roles:
+                  type: array
+                  items:
+                    type: integer
+                    minimum: 1
+              required:
+                - roles
+  /accesos/roles:
+    get:
+      tags:
+        - Accesos
+      summary: Roles con sus permisos
+      operationId: getAccesosRoles
+      parameters:
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+    post:
+      tags:
+        - Accesos
+      summary: Crear rol
+      operationId: postAccesosRoles
+      parameters:
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+      responses:
+        "201":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                nombre:
+                  type: string
+                  minLength: 1
+                  maxLength: 60
+                descripcion:
+                  type: string
+                  default: ""
+                  maxLength: 300
+                permisos:
+                  type: array
+                  items:
+                    type: string
+              required:
+                - nombre
+                - permisos
+  /accesos/roles/{id}:
+    put:
+      tags:
+        - Accesos
+      summary: Editar rol y sus permisos
+      operationId: putAccesosRolesId
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                nombre:
+                  type: string
+                  minLength: 1
+                  maxLength: 60
+                descripcion:
+                  type: string
+                  default: ""
+                  maxLength: 300
+                permisos:
+                  type: array
+                  items:
+                    type: string
+              required:
+                - nombre
+                - permisos
+  /accesos/permisos:
+    get:
+      tags:
+        - Accesos
+      summary: Catálogo de permisos
+      operationId: getAccesosPermisos
+      parameters:
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+  /auditoria:
+    get:
+      tags:
+        - Accesos
+      summary: Consultar auditoría
+      operationId: getAuditoria
+      parameters:
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+        - name: usuarioId
+          in: query
+          required: false
+          schema:
+            type: string
+            pattern: ^\d+$
+        - name: entidad
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: accion
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: desde
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+        - name: hasta
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+  /rutas:
+    get:
+      tags:
+        - Rutas y tarifas
+      summary: Rutas autorizadas (activas=true para cotizar)
+      operationId: getRutas
+      parameters:
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+    post:
+      tags:
+        - Rutas y tarifas
+      summary: Crear ruta
+      operationId: postRutas
+      parameters:
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+      responses:
+        "201":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                origen:
+                  type: string
+                  minLength: 1
+                  maxLength: 80
+                destino:
+                  type: string
+                  minLength: 1
+                  maxLength: 80
+                tramos:
+                  type: array
+                  items:
+                    type: string
+                    maxLength: 80
+                  default: &a1 []
+                servicio:
+                  enum: &a2
+                    - NACIONAL
+                    - INTERNACIONAL
+                  type: string
+                frontera:
+                  anyOf:
+                    - type: string
+                      maxLength: 80
+                    - type: "null"
+                  default: null
+                operacion:
+                  enum: &a3
+                    - PROPIA
+                    - SUBCONTRATADA
+                    - MIXTA
+                  type: string
+                  default: PROPIA
+                distanciaKm:
+                  anyOf:
+                    - type: integer
+                      minimum: 0
+                    - type: "null"
+                  default: null
+                transitoDias:
+                  anyOf:
+                    - type: integer
+                      minimum: 0
+                    - type: "null"
+                  default: null
+                paradas:
+                  anyOf:
+                    - type: integer
+                      minimum: 0
+                    - type: "null"
+                  default: null
+              required:
+                - origen
+                - destino
+                - servicio
+  /rutas/{id}:
+    put:
+      tags:
+        - Rutas y tarifas
+      summary: Editar ruta
+      operationId: putRutasId
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                origen:
+                  type: string
+                  minLength: 1
+                  maxLength: 80
+                destino:
+                  type: string
+                  minLength: 1
+                  maxLength: 80
+                tramos:
+                  type: array
+                  items:
+                    type: string
+                    maxLength: 80
+                  default: *a1
+                servicio:
+                  enum: *a2
+                  type: string
+                frontera:
+                  anyOf:
+                    - type: string
+                      maxLength: 80
+                    - type: "null"
+                  default: null
+                operacion:
+                  enum: *a3
+                  type: string
+                  default: PROPIA
+                distanciaKm:
+                  anyOf:
+                    - type: integer
+                      minimum: 0
+                    - type: "null"
+                  default: null
+                transitoDias:
+                  anyOf:
+                    - type: integer
+                      minimum: 0
+                    - type: "null"
+                  default: null
+                paradas:
+                  anyOf:
+                    - type: integer
+                      minimum: 0
+                    - type: "null"
+                  default: null
+              required:
+                - origen
+                - destino
+                - servicio
+  /rutas/{id}/estado:
+    post:
+      tags:
+        - Rutas y tarifas
+      summary: Activar o desactivar ruta
+      operationId: postRutasIdEstado
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+      responses:
+        "201":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                activo:
+                  type: boolean
+                motivo:
+                  type: string
+                  minLength: 1
+                  maxLength: 500
+              required:
+                - activo
+                - motivo
+  /tarifas:
+    get:
+      tags:
+        - Rutas y tarifas
+      summary: Tabla ruta × tipo de vehículo
+      operationId: getTarifas
+      parameters:
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+    put:
+      tags:
+        - Rutas y tarifas
+      summary: Cambiar tarifa autorizada
+      operationId: putTarifas
+      parameters:
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                rutaId:
+                  type: integer
+                  minimum: 1
+                tipoVehiculoId:
+                  type: integer
+                  minimum: 1
+                valor:
+                  type: string
+                  pattern: ^\d+(\.\d{1,4})?$
+                vigenciaDesde:
+                  type: string
+                  format: date
+                vigenciaHasta:
+                  anyOf:
+                    - type: string
+                      format: date
+                    - type: "null"
+                  default: null
+              required:
+                - rutaId
+                - tipoVehiculoId
+                - valor
+                - vigenciaDesde
+  /tarifas/{id}/historial:
+    get:
+      tags:
+        - Rutas y tarifas
+      summary: Historial de cambios de la tarifa
+      operationId: getTarifasIdHistorial
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+  /impuestos:
+    get:
+      tags:
+        - Rutas y tarifas
+      summary: IVA por tipo de servicio
+      operationId: getImpuestos
+      parameters:
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+  /impuestos/{servicio}:
+    put:
+      tags:
+        - Rutas y tarifas
+      summary: Cambiar IVA de un servicio
+      operationId: putImpuestosServicio
+      parameters:
+        - name: servicio
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                porcentaje:
+                  anyOf:
+                    - type: string
+                      pattern: ^(\d+(\.\d{1,4})?)?$
+                    - type: "null"
+                  default: null
+              required: []
+  /clases-carga:
+    get:
+      tags:
+        - Flota
+      summary: Clases de carga
+      operationId: getClasesCarga
+      parameters:
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+  /licencias:
+    get:
+      tags:
+        - Flota
+      summary: Categorías de licencia, de menor a mayor
+      operationId: getLicencias
+      parameters:
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+  /tipos-vehiculo:
+    get:
+      tags:
+        - Flota
+      summary: Tipos de vehículo
+      operationId: getTiposVehiculo
+      parameters:
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+    post:
+      tags:
+        - Flota
+      summary: Crear tipo de vehículo
+      operationId: postTiposVehiculo
+      parameters:
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+      responses:
+        "201":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                nombre:
+                  type: string
+                  minLength: 1
+                  maxLength: 120
+                carroceria:
+                  type: string
+                  minLength: 1
+                  maxLength: 80
+                capacidadKg:
+                  anyOf:
+                    - type: string
+                      pattern: ^(\d+(\.\d{1,4})?)?$
+                    - type: "null"
+                  default: null
+                volumenM3:
+                  anyOf:
+                    - type: string
+                      pattern: ^(\d+(\.\d{1,4})?)?$
+                    - type: "null"
+                  default: null
+                clasesPermitidas:
+                  type: array
+                  items:
+                    type: string
+                habilitableInternacional:
+                  type: boolean
+              required:
+                - nombre
+                - carroceria
+                - clasesPermitidas
+                - habilitableInternacional
+  /tipos-vehiculo/{id}:
+    put:
+      tags:
+        - Flota
+      summary: Editar tipo de vehículo
+      operationId: putTiposVehiculoId
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                nombre:
+                  type: string
+                  minLength: 1
+                  maxLength: 120
+                carroceria:
+                  type: string
+                  minLength: 1
+                  maxLength: 80
+                capacidadKg:
+                  anyOf:
+                    - type: string
+                      pattern: ^(\d+(\.\d{1,4})?)?$
+                    - type: "null"
+                  default: null
+                volumenM3:
+                  anyOf:
+                    - type: string
+                      pattern: ^(\d+(\.\d{1,4})?)?$
+                    - type: "null"
+                  default: null
+                clasesPermitidas:
+                  type: array
+                  items:
+                    type: string
+                habilitableInternacional:
+                  type: boolean
+              required:
+                - nombre
+                - carroceria
+                - clasesPermitidas
+                - habilitableInternacional
+  /transportistas:
+    get:
+      tags:
+        - Flota
+      summary: Transportistas propios y terceros
+      operationId: getTransportistas
+      parameters:
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+    post:
+      tags:
+        - Flota
+      summary: Crear transportista
+      operationId: postTransportistas
+      parameters:
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+      responses:
+        "201":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                tipo:
+                  enum: &a4
+                    - PROPIO
+                    - TERCERO
+                  type: string
+                razonSocial:
+                  type: string
+                  minLength: 1
+                  maxLength: 160
+                ruc:
+                  anyOf:
+                    - type: string
+                      maxLength: 20
+                    - type: "null"
+                  default: null
+                permisoOperacion:
+                  anyOf:
+                    - type: string
+                      maxLength: 60
+                    - type: "null"
+                  default: null
+                poliza:
+                  anyOf:
+                    - type: string
+                      maxLength: 60
+                    - type: "null"
+                  default: null
+              required:
+                - tipo
+                - razonSocial
+  /transportistas/{id}:
+    put:
+      tags:
+        - Flota
+      summary: Editar transportista
+      operationId: putTransportistasId
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                tipo:
+                  enum: *a4
+                  type: string
+                razonSocial:
+                  type: string
+                  minLength: 1
+                  maxLength: 160
+                ruc:
+                  anyOf:
+                    - type: string
+                      maxLength: 20
+                    - type: "null"
+                  default: null
+                permisoOperacion:
+                  anyOf:
+                    - type: string
+                      maxLength: 60
+                    - type: "null"
+                  default: null
+                poliza:
+                  anyOf:
+                    - type: string
+                      maxLength: 60
+                    - type: "null"
+                  default: null
+              required:
+                - tipo
+                - razonSocial
+  /transportistas/{id}/calificacion:
+    post:
+      tags:
+        - Flota
+      summary: Calificar transportista tercero
+      operationId: postTransportistasIdCalificacion
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+      responses:
+        "201":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                estado:
+                  enum:
+                    - EN_CALIFICACION
+                    - APROBADO
+                    - SUSPENDIDO
+                  type: string
+                motivo:
+                  type: string
+                  minLength: 1
+                  maxLength: 500
+              required:
+                - estado
+                - motivo
+  /unidades:
+    get:
+      tags:
+        - Flota
+      summary: Unidades con tipo, flota y documentos
+      operationId: getUnidades
+      parameters:
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+    post:
+      tags:
+        - Flota
+      summary: Crear unidad
+      operationId: postUnidades
+      parameters:
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+      responses:
+        "201":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                placaTracto:
+                  type: string
+                  minLength: 1
+                  maxLength: 12
+                placaRemolque:
+                  anyOf:
+                    - type: string
+                      maxLength: 12
+                    - type: "null"
+                  default: null
+                marca:
+                  anyOf:
+                    - type: string
+                      maxLength: 80
+                    - type: "null"
+                  default: null
+                anio:
+                  anyOf:
+                    - type: string
+                      maxLength: 30
+                    - type: "null"
+                  default: null
+                tipoVehiculoId:
+                  anyOf:
+                    - type: integer
+                      minimum: 1
+                    - type: "null"
+                  default: null
+                transportistaId:
+                  type: integer
+                  minimum: 1
+                capacidadKg:
+                  anyOf:
+                    - type: string
+                      pattern: ^(\d+(\.\d{1,4})?)?$
+                    - type: "null"
+                  default: null
+                volumenM3:
+                  anyOf:
+                    - type: string
+                      pattern: ^(\d+(\.\d{1,4})?)?$
+                    - type: "null"
+                  default: null
+                habilitacionCan:
+                  anyOf:
+                    - type: string
+                      maxLength: 40
+                    - type: "null"
+                  default: null
+                gps:
+                  anyOf:
+                    - enum: &a5
+                        - ACTIVO
+                        - INACTIVO
+                      type: string
+                    - type: "null"
+                  default: null
+              required:
+                - placaTracto
+                - transportistaId
+  /unidades/{id}:
+    put:
+      tags:
+        - Flota
+      summary: Editar unidad
+      operationId: putUnidadesId
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                placaTracto:
+                  type: string
+                  minLength: 1
+                  maxLength: 12
+                placaRemolque:
+                  anyOf:
+                    - type: string
+                      maxLength: 12
+                    - type: "null"
+                  default: null
+                marca:
+                  anyOf:
+                    - type: string
+                      maxLength: 80
+                    - type: "null"
+                  default: null
+                anio:
+                  anyOf:
+                    - type: string
+                      maxLength: 30
+                    - type: "null"
+                  default: null
+                tipoVehiculoId:
+                  anyOf:
+                    - type: integer
+                      minimum: 1
+                    - type: "null"
+                  default: null
+                transportistaId:
+                  type: integer
+                  minimum: 1
+                capacidadKg:
+                  anyOf:
+                    - type: string
+                      pattern: ^(\d+(\.\d{1,4})?)?$
+                    - type: "null"
+                  default: null
+                volumenM3:
+                  anyOf:
+                    - type: string
+                      pattern: ^(\d+(\.\d{1,4})?)?$
+                    - type: "null"
+                  default: null
+                habilitacionCan:
+                  anyOf:
+                    - type: string
+                      maxLength: 40
+                    - type: "null"
+                  default: null
+                gps:
+                  anyOf:
+                    - enum: *a5
+                      type: string
+                    - type: "null"
+                  default: null
+              required:
+                - placaTracto
+                - transportistaId
+  /choferes:
+    get:
+      tags:
+        - Flota
+      summary: Choferes con flota y documentos
+      operationId: getChoferes
+      parameters:
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+    post:
+      tags:
+        - Flota
+      summary: Crear chofer
+      operationId: postChoferes
+      parameters:
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+      responses:
+        "201":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                nombre:
+                  type: string
+                  minLength: 1
+                  maxLength: 160
+                documento:
+                  type: string
+                  minLength: 1
+                  maxLength: 20
+                nacionalidad:
+                  anyOf:
+                    - type: string
+                      maxLength: 40
+                    - type: "null"
+                  default: null
+                licenciaNumero:
+                  anyOf:
+                    - type: string
+                      maxLength: 30
+                    - type: "null"
+                  default: null
+                licenciaCategoria:
+                  anyOf:
+                    - type: string
+                      maxLength: 4
+                    - type: "null"
+                  default: null
+                experienciaAnios:
+                  anyOf:
+                    - type: integer
+                      minimum: 0
+                    - type: "null"
+                  default: null
+                transportistaId:
+                  type: integer
+                  minimum: 1
+              required:
+                - nombre
+                - documento
+                - transportistaId
+  /choferes/{id}:
+    put:
+      tags:
+        - Flota
+      summary: Editar chofer
+      operationId: putChoferesId
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                nombre:
+                  type: string
+                  minLength: 1
+                  maxLength: 160
+                documento:
+                  type: string
+                  minLength: 1
+                  maxLength: 20
+                nacionalidad:
+                  anyOf:
+                    - type: string
+                      maxLength: 40
+                    - type: "null"
+                  default: null
+                licenciaNumero:
+                  anyOf:
+                    - type: string
+                      maxLength: 30
+                    - type: "null"
+                  default: null
+                licenciaCategoria:
+                  anyOf:
+                    - type: string
+                      maxLength: 4
+                    - type: "null"
+                  default: null
+                experienciaAnios:
+                  anyOf:
+                    - type: integer
+                      minimum: 0
+                    - type: "null"
+                  default: null
+                transportistaId:
+                  type: integer
+                  minimum: 1
+              required:
+                - nombre
+                - documento
+                - transportistaId
+  /unidades/{id}/documentos:
+    get:
+      tags:
+        - Flota
+      summary: Documentos de la unidad
+      operationId: getUnidadesIdDocumentos
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+  /choferes/{id}/documentos:
+    get:
+      tags:
+        - Flota
+      summary: Documentos del chofer
+      operationId: getChoferesIdDocumentos
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+  /transportistas/{id}/documentos:
+    get:
+      tags:
+        - Flota
+      summary: Documentos del transportista
+      operationId: getTransportistasIdDocumentos
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+  /documentos:
+    put:
+      tags:
+        - Flota
+      summary: Registrar o renovar un documento
+      operationId: putDocumentos
+      parameters:
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                tipoDocumentoId:
+                  type: integer
+                  minimum: 1
+                unidadId:
+                  anyOf:
+                    - type: integer
+                      minimum: 1
+                    - type: "null"
+                  default: null
+                choferId:
+                  anyOf:
+                    - type: integer
+                      minimum: 1
+                    - type: "null"
+                  default: null
+                transportistaId:
+                  anyOf:
+                    - type: integer
+                      minimum: 1
+                    - type: "null"
+                  default: null
+                numero:
+                  anyOf:
+                    - type: string
+                      maxLength: 60
+                    - type: "null"
+                  default: null
+                vence:
+                  anyOf:
+                    - type: string
+                      format: date
+                    - type: "null"
+                  default: null
+              required:
+                - tipoDocumentoId
+  /documentos/por-vencer:
+    get:
+      tags:
+        - Flota
+      summary: Documentos en su ventana de alerta
+      operationId: getDocumentosPorVencer
+      parameters:
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+  /tipos-documento:
+    get:
+      tags:
+        - Flota
+      summary: Tipos de documento obligatorios
+      operationId: getTiposDocumento
+      parameters:
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+    post:
+      tags:
+        - Flota
+      summary: Crear tipo de documento
+      operationId: postTiposDocumento
+      parameters:
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+      responses:
+        "201":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                nombre:
+                  type: string
+                  minLength: 1
+                  maxLength: 120
+                aplicaA:
+                  enum: &a6
+                    - UNIDAD
+                    - CHOFER
+                    - TRANSPORTISTA
+                  type: string
+                obligatorio:
+                  type: boolean
+                soloInternacional:
+                  type: boolean
+                conVencimiento:
+                  type: boolean
+                diasAlerta:
+                  type: integer
+                  minimum: 0
+              required:
+                - nombre
+                - aplicaA
+                - obligatorio
+                - soloInternacional
+                - conVencimiento
+                - diasAlerta
+  /tipos-documento/{id}:
+    put:
+      tags:
+        - Flota
+      summary: Editar tipo de documento
+      operationId: putTiposDocumentoId
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                nombre:
+                  type: string
+                  minLength: 1
+                  maxLength: 120
+                aplicaA:
+                  enum: *a6
+                  type: string
+                obligatorio:
+                  type: boolean
+                soloInternacional:
+                  type: boolean
+                conVencimiento:
+                  type: boolean
+                diasAlerta:
+                  type: integer
+                  minimum: 0
+              required:
+                - nombre
+                - aplicaA
+                - obligatorio
+                - soloInternacional
+                - conVencimiento
+                - diasAlerta
+  /reglas-chofer:
+    get:
+      tags:
+        - Flota
+      summary: Reglas de calificación del chofer
+      operationId: getReglasChofer
+      parameters:
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+    post:
+      tags:
+        - Flota
+      summary: Crear regla de calificación
+      operationId: postReglasChofer
+      parameters:
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+      responses:
+        "201":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                tipoVehiculoId:
+                  anyOf:
+                    - type: integer
+                      minimum: 1
+                    - type: "null"
+                  default: null
+                claseCarga:
+                  anyOf:
+                    - type: string
+                      maxLength: 20
+                    - type: "null"
+                  default: null
+                licenciaMinima:
+                  type: string
+                  minLength: 1
+                  maxLength: 4
+                experienciaMinimaAnios:
+                  anyOf:
+                    - type: integer
+                      minimum: 0
+                    - type: "null"
+                  default: null
+                documentosRequeridos:
+                  type: array
+                  items:
+                    type: integer
+                    minimum: 1
+                  default: &a7 []
+                auxiliarDesdeHoras:
+                  anyOf:
+                    - type: integer
+                      minimum: 0
+                    - type: "null"
+                  default: null
+              required:
+                - licenciaMinima
+  /reglas-chofer/{id}:
+    put:
+      tags:
+        - Flota
+      summary: Editar regla de calificación
+      operationId: putReglasChoferId
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                tipoVehiculoId:
+                  anyOf:
+                    - type: integer
+                      minimum: 1
+                    - type: "null"
+                  default: null
+                claseCarga:
+                  anyOf:
+                    - type: string
+                      maxLength: 20
+                    - type: "null"
+                  default: null
+                licenciaMinima:
+                  type: string
+                  minLength: 1
+                  maxLength: 4
+                experienciaMinimaAnios:
+                  anyOf:
+                    - type: integer
+                      minimum: 0
+                    - type: "null"
+                  default: null
+                documentosRequeridos:
+                  type: array
+                  items:
+                    type: integer
+                    minimum: 1
+                  default: *a7
+                auxiliarDesdeHoras:
+                  anyOf:
+                    - type: integer
+                      minimum: 0
+                    - type: "null"
+                  default: null
+              required:
+                - licenciaMinima
+  /tipos-vehiculo/{id}/estado:
+    post:
+      tags:
+        - Flota
+      summary: Activar o desactivar
+      operationId: postTiposVehiculoIdEstado
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+      responses:
+        "201":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                activo:
+                  type: boolean
+                motivo:
+                  type: string
+                  minLength: 1
+                  maxLength: 500
+              required:
+                - activo
+                - motivo
+  /transportistas/{id}/estado:
+    post:
+      tags:
+        - Flota
+      summary: Activar o desactivar
+      operationId: postTransportistasIdEstado
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+      responses:
+        "201":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                activo:
+                  type: boolean
+                motivo:
+                  type: string
+                  minLength: 1
+                  maxLength: 500
+              required:
+                - activo
+                - motivo
+  /unidades/{id}/estado:
+    post:
+      tags:
+        - Flota
+      summary: Activar o desactivar
+      operationId: postUnidadesIdEstado
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+      responses:
+        "201":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                activo:
+                  type: boolean
+                motivo:
+                  type: string
+                  minLength: 1
+                  maxLength: 500
+              required:
+                - activo
+                - motivo
+  /choferes/{id}/estado:
+    post:
+      tags:
+        - Flota
+      summary: Activar o desactivar
+      operationId: postChoferesIdEstado
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+      responses:
+        "201":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                activo:
+                  type: boolean
+                motivo:
+                  type: string
+                  minLength: 1
+                  maxLength: 500
+              required:
+                - activo
+                - motivo
+  /tipos-documento/{id}/estado:
+    post:
+      tags:
+        - Flota
+      summary: Activar o desactivar
+      operationId: postTiposDocumentoIdEstado
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+      responses:
+        "201":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                activo:
+                  type: boolean
+                motivo:
+                  type: string
+                  minLength: 1
+                  maxLength: 500
+              required:
+                - activo
+                - motivo
+  /reglas-chofer/{id}/estado:
+    post:
+      tags:
+        - Flota
+      summary: Activar o desactivar
+      operationId: postReglasChoferIdEstado
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+      responses:
+        "201":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                activo:
+                  type: boolean
+                motivo:
+                  type: string
+                  minLength: 1
+                  maxLength: 500
+              required:
+                - activo
+                - motivo
+  /tablero:
+    get:
+      tags:
+        - Expedientes
+      summary: Solicitudes por estado y lo que requiere atención
+      operationId: getTablero
+      parameters:
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: estado
+          in: query
+          required: false
+          schema:
+            enum:
+              - SOLICITADO
+              - COTIZADO
+              - APROBADO
+              - RECHAZADO
+            type: string
+        - name: creadoPor
+          in: query
+          required: false
+          schema:
+            type: string
+            pattern: ^\d+$
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+  /clientes:
+    get:
+      tags:
+        - Expedientes
+      summary: Buscar clientes por razón social o identificación
+      operationId: getClientes
+      parameters:
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+  /expedientes:
+    post:
+      tags:
+        - Expedientes
+      summary: Registrar solicitud y abrir expediente
+      operationId: postExpedientes
+      parameters:
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+      responses:
+        "201":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                cliente:
+                  anyOf:
+                    - type: object
+                      properties:
+                        id:
+                          type: integer
+                          minimum: 1
+                      required:
+                        - id
+                    - type: object
+                      properties:
+                        nuevo:
+                          type: object
+                          properties:
+                            razonSocial:
+                              type: string
+                              minLength: 1
+                              maxLength: 160
+                            identificacion:
+                              type: string
+                              minLength: 1
+                              maxLength: 20
+                            direccion:
+                              anyOf:
+                                - type: string
+                                  maxLength: 200
+                                - type: "null"
+                              default: null
+                            contacto:
+                              type: string
+                              minLength: 1
+                              maxLength: 120
+                            telefono:
+                              type: string
+                              minLength: 1
+                              maxLength: 30
+                            correo:
+                              type: string
+                              format: email
+                          required:
+                            - razonSocial
+                            - identificacion
+                            - contacto
+                            - telefono
+                            - correo
+                      required:
+                        - nuevo
+                canal:
+                  enum: &a8
+                    - CORREO
+                    - TELEFONO
+                    - WHATSAPP
+                    - PORTAL
+                  type: string
+                servicio:
+                  enum: *a2
+                  type: string
+                origen:
+                  type: string
+                  minLength: 1
+                  maxLength: 120
+                destino:
+                  type: string
+                  minLength: 1
+                  maxLength: 120
+                exportador:
+                  anyOf:
+                    - type: string
+                      maxLength: 160
+                    - type: "null"
+                  default: null
+                direccionCargue:
+                  anyOf:
+                    - type: string
+                      maxLength: 300
+                    - type: "null"
+                  default: null
+                fechaCargue:
+                  type: string
+                  format: date
+                tipoCarga:
+                  type: string
+                  minLength: 1
+                  maxLength: 200
+                claseCarga:
+                  type: string
+                  minLength: 1
+                  maxLength: 20
+                pesoKg:
+                  type: string
+                  pattern: ^\d+(\.\d{1,4})?$
+                volumenM3:
+                  type: string
+                  pattern: ^\d+(\.\d{1,4})?$
+                bultos:
+                  anyOf:
+                    - type: string
+                      maxLength: 80
+                    - type: "null"
+                  default: null
+                valorMercancia:
+                  anyOf:
+                    - type: string
+                      pattern: ^(\d+(\.\d{1,4})?)?$
+                    - type: "null"
+                  default: null
+                requiereCustodia:
+                  type: boolean
+                  default: false
+                condiciones:
+                  anyOf:
+                    - type: string
+                      maxLength: 1000
+                    - type: "null"
+                  default: null
+              required:
+                - cliente
+                - canal
+                - servicio
+                - origen
+                - destino
+                - fechaCargue
+                - tipoCarga
+                - claseCarga
+                - pesoKg
+                - volumenM3
+  /expedientes/numero/{numero}:
+    get:
+      tags:
+        - Expedientes
+      summary: Buscar expediente por número
+      operationId: getExpedientesNumeroNumero
+      parameters:
+        - name: numero
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+  /expedientes/{id}:
+    get:
+      tags:
+        - Expedientes
+      summary: Detalle del expediente
+      operationId: getExpedientesId
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+  /expedientes/{id}/solicitud:
+    put:
+      tags:
+        - Expedientes
+      summary: Editar la solicitud
+      operationId: putExpedientesIdSolicitud
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                cliente:
+                  anyOf:
+                    - type: object
+                      properties:
+                        id:
+                          type: integer
+                          minimum: 1
+                      required:
+                        - id
+                    - type: object
+                      properties:
+                        nuevo:
+                          type: object
+                          properties:
+                            razonSocial:
+                              type: string
+                              minLength: 1
+                              maxLength: 160
+                            identificacion:
+                              type: string
+                              minLength: 1
+                              maxLength: 20
+                            direccion:
+                              anyOf:
+                                - type: string
+                                  maxLength: 200
+                                - type: "null"
+                              default: null
+                            contacto:
+                              type: string
+                              minLength: 1
+                              maxLength: 120
+                            telefono:
+                              type: string
+                              minLength: 1
+                              maxLength: 30
+                            correo:
+                              type: string
+                              format: email
+                          required:
+                            - razonSocial
+                            - identificacion
+                            - contacto
+                            - telefono
+                            - correo
+                      required:
+                        - nuevo
+                canal:
+                  enum: *a8
+                  type: string
+                servicio:
+                  enum: *a2
+                  type: string
+                origen:
+                  type: string
+                  minLength: 1
+                  maxLength: 120
+                destino:
+                  type: string
+                  minLength: 1
+                  maxLength: 120
+                exportador:
+                  anyOf:
+                    - type: string
+                      maxLength: 160
+                    - type: "null"
+                  default: null
+                direccionCargue:
+                  anyOf:
+                    - type: string
+                      maxLength: 300
+                    - type: "null"
+                  default: null
+                fechaCargue:
+                  type: string
+                  format: date
+                tipoCarga:
+                  type: string
+                  minLength: 1
+                  maxLength: 200
+                claseCarga:
+                  type: string
+                  minLength: 1
+                  maxLength: 20
+                pesoKg:
+                  type: string
+                  pattern: ^\d+(\.\d{1,4})?$
+                volumenM3:
+                  type: string
+                  pattern: ^\d+(\.\d{1,4})?$
+                bultos:
+                  anyOf:
+                    - type: string
+                      maxLength: 80
+                    - type: "null"
+                  default: null
+                valorMercancia:
+                  anyOf:
+                    - type: string
+                      pattern: ^(\d+(\.\d{1,4})?)?$
+                    - type: "null"
+                  default: null
+                requiereCustodia:
+                  type: boolean
+                  default: false
+                condiciones:
+                  anyOf:
+                    - type: string
+                      maxLength: 1000
+                    - type: "null"
+                  default: null
+              required:
+                - cliente
+                - canal
+                - servicio
+                - origen
+                - destino
+                - fechaCargue
+                - tipoCarga
+                - claseCarga
+                - pesoKg
+                - volumenM3
+  /expedientes/{id}/adjuntos:
+    post:
+      tags:
+        - Expedientes
+      summary: Adjuntar el respaldo de la solicitud (PDF o .eml)
+      operationId: postExpedientesIdAdjuntos
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - archivo
+              properties:
+                archivo:
+                  type: string
+                  format: binary
+  /expedientes/{id}/adjuntos/{adjuntoId}:
+    get:
+      tags:
+        - Expedientes
+      summary: Descargar adjunto
+      operationId: getExpedientesIdAdjuntosAdjuntoId
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: adjuntoId
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+      responses:
+        "200":
+          description: Archivo
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+  /expedientes/{id}/cotizacion/calculo:
+    post:
+      tags:
+        - Expedientes
+      summary: Calcular la cotización sin guardarla
+      operationId: postExpedientesIdCotizacionCalculo
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+      responses:
+        "201":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                rutaId:
+                  anyOf:
+                    - type: integer
+                      minimum: 1
+                    - type: "null"
+                  default: null
+                rutaEspecial:
+                  anyOf:
+                    - type: object
+                      properties:
+                        origen:
+                          type: string
+                          minLength: 1
+                          maxLength: 80
+                        destino:
+                          type: string
+                          minLength: 1
+                          maxLength: 80
+                        tramos:
+                          type: array
+                          items:
+                            type: string
+                          default: &a9 []
+                        servicio:
+                          enum: *a2
+                          type: string
+                        frontera:
+                          anyOf:
+                            - type: string
+                              maxLength: 80
+                            - type: "null"
+                          default: null
+                        distanciaKm:
+                          anyOf:
+                            - type: integer
+                              minimum: 0
+                            - type: "null"
+                          default: null
+                      required:
+                        - origen
+                        - destino
+                        - servicio
+                    - type: "null"
+                  default: null
+                tipoVehiculoId:
+                  type: integer
+                  minimum: 1
+                valorAjustado:
+                  anyOf:
+                    - type: string
+                      pattern: ^(\d+(\.\d{1,4})?)?$
+                    - type: "null"
+                  default: null
+                lineas:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      descripcion:
+                        type: string
+                        minLength: 1
+                        maxLength: 200
+                      cantidad:
+                        type: string
+                        pattern: ^\d+(\.\d{1,4})?$
+                      valorUnitario:
+                        type: string
+                        pattern: ^\d+(\.\d{1,4})?$
+                    required:
+                      - descripcion
+                      - cantidad
+                      - valorUnitario
+                  default: &a10 []
+                vigenciaDias:
+                  anyOf:
+                    - type: integer
+                      minimum: 0
+                    - type: "null"
+                  default: null
+                formaPago:
+                  anyOf:
+                    - type: string
+                      maxLength: 120
+                    - type: "null"
+                  default: null
+                transitoDias:
+                  anyOf:
+                    - type: integer
+                      minimum: 0
+                    - type: "null"
+                  default: null
+              required:
+                - tipoVehiculoId
+  /expedientes/{id}/cotizacion:
+    put:
+      tags:
+        - Expedientes
+      summary: Guardar la cotización
+      operationId: putExpedientesIdCotizacion
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                rutaId:
+                  anyOf:
+                    - type: integer
+                      minimum: 1
+                    - type: "null"
+                  default: null
+                rutaEspecial:
+                  anyOf:
+                    - type: object
+                      properties:
+                        origen:
+                          type: string
+                          minLength: 1
+                          maxLength: 80
+                        destino:
+                          type: string
+                          minLength: 1
+                          maxLength: 80
+                        tramos:
+                          type: array
+                          items:
+                            type: string
+                          default: *a9
+                        servicio:
+                          enum: *a2
+                          type: string
+                        frontera:
+                          anyOf:
+                            - type: string
+                              maxLength: 80
+                            - type: "null"
+                          default: null
+                        distanciaKm:
+                          anyOf:
+                            - type: integer
+                              minimum: 0
+                            - type: "null"
+                          default: null
+                      required:
+                        - origen
+                        - destino
+                        - servicio
+                    - type: "null"
+                  default: null
+                tipoVehiculoId:
+                  type: integer
+                  minimum: 1
+                valorAjustado:
+                  anyOf:
+                    - type: string
+                      pattern: ^(\d+(\.\d{1,4})?)?$
+                    - type: "null"
+                  default: null
+                lineas:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      descripcion:
+                        type: string
+                        minLength: 1
+                        maxLength: 200
+                      cantidad:
+                        type: string
+                        pattern: ^\d+(\.\d{1,4})?$
+                      valorUnitario:
+                        type: string
+                        pattern: ^\d+(\.\d{1,4})?$
+                    required:
+                      - descripcion
+                      - cantidad
+                      - valorUnitario
+                  default: *a10
+                vigenciaDias:
+                  anyOf:
+                    - type: integer
+                      minimum: 0
+                    - type: "null"
+                  default: null
+                formaPago:
+                  anyOf:
+                    - type: string
+                      maxLength: 120
+                    - type: "null"
+                  default: null
+                transitoDias:
+                  anyOf:
+                    - type: integer
+                      minimum: 0
+                    - type: "null"
+                  default: null
+              required:
+                - tipoVehiculoId
+  /expedientes/{id}/cotizacion/valor-manual:
+    post:
+      tags:
+        - Expedientes
+      summary: Aprobar o rechazar el valor manual
+      operationId: postExpedientesIdCotizacionValorManual
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+      responses:
+        "201":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                aprobado:
+                  type: boolean
+                nota:
+                  anyOf:
+                    - type: string
+                      maxLength: 500
+                    - type: "null"
+                  default: null
+              required:
+                - aprobado
+  /expedientes/{id}/cotizacion/envio:
+    post:
+      tags:
+        - Expedientes
+      summary: Enviar la cotización al cliente
+      operationId: postExpedientesIdCotizacionEnvio
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+  /expedientes/{id}/cotizacion/aceptacion:
+    post:
+      tags:
+        - Expedientes
+      summary: Registrar la aceptación del cliente con su respaldo
+      operationId: postExpedientesIdCotizacionAceptacion
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - archivo
+              properties:
+                archivo:
+                  type: string
+                  format: binary
+  /expedientes/{id}/verificacion:
+    get:
+      tags:
+        - Expedientes
+      summary: Evaluar unidades y choferes contra la carga
+      operationId: getExpedientesIdVerificacion
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+  /expedientes/{id}/asignacion:
+    put:
+      tags:
+        - Expedientes
+      summary: Elegir unidad y chofer
+      operationId: putExpedientesIdAsignacion
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                unidadId:
+                  type: integer
+                  minimum: 1
+                choferId:
+                  type: integer
+                  minimum: 1
+              required:
+                - unidadId
+                - choferId
+  /expedientes/{id}/aprobacion:
+    post:
+      tags:
+        - Expedientes
+      summary: Aprobar la solicitud
+      operationId: postExpedientesIdAprobacion
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+  /expedientes/{id}/rechazo:
+    post:
+      tags:
+        - Expedientes
+      summary: Rechazar la solicitud con motivo
+      operationId: postExpedientesIdRechazo
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+      responses:
+        "201":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                motivo:
+                  type: string
+                  minLength: 1
+                  maxLength: 500
+              required:
+                - motivo
+components:
+  parameters:
+    XUser:
+      name: X-User
+      in: header
+      required: true
+      schema:
+        type: string
+        pattern: ^d+$
+    XRole:
+      name: X-Role
+      in: header
+      required: true
+      schema:
+        type: string
+  schemas:
+    Error:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: object
+          required:
+            - codigo
+            - mensaje
+          properties:
+            codigo:
+              type: string
+            mensaje:
+              type: string
+            detalle: {}
+  responses:
+    Error:
+      description: Error
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"

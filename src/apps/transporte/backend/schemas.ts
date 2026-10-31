@@ -1,0 +1,206 @@
+import * as v from "valibot";
+
+// Esquemas de entrada. De aquí sale contract/openapi.yaml (bun run contract).
+
+const texto = (max = 300) => v.pipe(v.string(), v.trim(), v.minLength(1, "Obligatorio"), v.maxLength(max));
+const vacioANull = v.transform((x: string) => (x ? x : null));
+const textoOpcional = (max = 500) => v.nullish(v.pipe(v.string(), v.trim(), v.maxLength(max), vacioANull), null);
+const MENSAJE_DECIMAL = "Número con punto decimal, sin separador de miles";
+const decimal = v.pipe(v.string(), v.trim(), v.regex(/^\d+(\.\d{1,4})?$/, MENSAJE_DECIMAL));
+const decimalOpcional = v.nullish(
+  v.pipe(v.string(), v.trim(), v.regex(/^(\d+(\.\d{1,4})?)?$/, MENSAJE_DECIMAL), vacioANull),
+  null,
+);
+const fecha = v.pipe(v.string(), v.isoDate("Fecha AAAA-MM-DD"));
+const entero = v.pipe(v.number(), v.integer(), v.minValue(0));
+const enteroOpcional = v.nullish(entero, null);
+const id = v.pipe(v.number(), v.integer(), v.minValue(1));
+const servicio = v.picklist(["NACIONAL", "INTERNACIONAL"]);
+
+export const Motivo = v.object({ motivo: texto(500) });
+export const CambioEstado = v.object({ activo: v.boolean(), motivo: texto(500) });
+
+// ---------- Accesos ----------
+
+export const Usuario = v.object({
+  nombre: texto(120),
+  cedula: texto(20),
+  correo: v.pipe(v.string(), v.trim(), v.toLowerCase(), v.email("Correo inválido")),
+  cargo: v.pipe(v.optional(v.string(), ""), v.trim(), v.maxLength(120)),
+});
+export const UsuarioNuevo = v.object({ ...Usuario.entries, roles: v.array(id) });
+export const RolesDeUsuario = v.object({ roles: v.array(id) });
+export const Rol = v.object({
+  nombre: texto(60),
+  descripcion: v.pipe(v.optional(v.string(), ""), v.trim(), v.maxLength(300)),
+  permisos: v.array(v.string()),
+});
+
+// ---------- Rutas, tarifas e impuestos ----------
+
+export const Ruta = v.object({
+  origen: texto(80),
+  destino: texto(80),
+  tramos: v.optional(v.array(v.pipe(v.string(), v.trim(), v.maxLength(80))), []),
+  servicio,
+  frontera: textoOpcional(80),
+  operacion: v.optional(v.picklist(["PROPIA", "SUBCONTRATADA", "MIXTA"]), "PROPIA"),
+  distanciaKm: enteroOpcional,
+  transitoDias: enteroOpcional,
+  paradas: enteroOpcional,
+});
+
+export const Tarifa = v.object({
+  rutaId: id,
+  tipoVehiculoId: id,
+  valor: decimal,
+  vigenciaDesde: fecha,
+  vigenciaHasta: v.nullish(fecha, null),
+});
+
+export const Impuesto = v.object({ porcentaje: decimalOpcional });
+
+// ---------- Flota ----------
+
+export const TipoVehiculo = v.object({
+  nombre: texto(120),
+  carroceria: texto(80),
+  capacidadKg: decimalOpcional,
+  volumenM3: decimalOpcional,
+  clasesPermitidas: v.array(v.string()),
+  habilitableInternacional: v.boolean(),
+});
+
+export const Transportista = v.object({
+  tipo: v.picklist(["PROPIO", "TERCERO"]),
+  razonSocial: texto(160),
+  ruc: textoOpcional(20),
+  permisoOperacion: textoOpcional(60),
+  poliza: textoOpcional(60),
+});
+
+export const Calificacion = v.object({
+  estado: v.picklist(["EN_CALIFICACION", "APROBADO", "SUSPENDIDO"]),
+  motivo: texto(500),
+});
+
+export const Unidad = v.object({
+  placaTracto: texto(12),
+  placaRemolque: textoOpcional(12),
+  marca: textoOpcional(80),
+  anio: textoOpcional(30),
+  tipoVehiculoId: v.nullish(id, null),
+  transportistaId: id,
+  capacidadKg: decimalOpcional,
+  volumenM3: decimalOpcional,
+  habilitacionCan: textoOpcional(40),
+  gps: v.nullish(v.picklist(["ACTIVO", "INACTIVO"]), null),
+});
+
+export const Chofer = v.object({
+  nombre: texto(160),
+  documento: texto(20),
+  nacionalidad: textoOpcional(40),
+  licenciaNumero: textoOpcional(30),
+  licenciaCategoria: textoOpcional(4),
+  experienciaAnios: enteroOpcional,
+  transportistaId: id,
+});
+
+export const TipoDocumento = v.object({
+  nombre: texto(120),
+  aplicaA: v.picklist(["UNIDAD", "CHOFER", "TRANSPORTISTA"]),
+  obligatorio: v.boolean(),
+  soloInternacional: v.boolean(),
+  conVencimiento: v.boolean(),
+  diasAlerta: entero,
+});
+
+export const Documento = v.object({
+  tipoDocumentoId: id,
+  unidadId: v.nullish(id, null),
+  choferId: v.nullish(id, null),
+  transportistaId: v.nullish(id, null),
+  numero: textoOpcional(60),
+  vence: v.nullish(fecha, null),
+});
+
+export const Regla = v.object({
+  tipoVehiculoId: v.nullish(id, null),
+  claseCarga: textoOpcional(20),
+  licenciaMinima: texto(4),
+  experienciaMinimaAnios: enteroOpcional,
+  documentosRequeridos: v.optional(v.array(id), []),
+  auxiliarDesdeHoras: enteroOpcional,
+});
+
+// ---------- Expedientes ----------
+
+export const ClienteNuevo = v.object({
+  razonSocial: texto(160),
+  identificacion: texto(20),
+  direccion: textoOpcional(200),
+  contacto: texto(120),
+  telefono: texto(30),
+  correo: v.pipe(v.string(), v.trim(), v.email("Correo inválido")),
+});
+
+export const Solicitud = v.object({
+  cliente: v.union([v.object({ id }), v.object({ nuevo: ClienteNuevo })]),
+  canal: v.picklist(["CORREO", "TELEFONO", "WHATSAPP", "PORTAL"]),
+  servicio,
+  origen: texto(120),
+  destino: texto(120),
+  exportador: textoOpcional(160),
+  direccionCargue: textoOpcional(300),
+  fechaCargue: fecha,
+  tipoCarga: texto(200),
+  claseCarga: texto(20),
+  pesoKg: decimal,
+  volumenM3: decimal,
+  bultos: textoOpcional(80),
+  valorMercancia: decimalOpcional,
+  requiereCustodia: v.optional(v.boolean(), false),
+  condiciones: textoOpcional(1000),
+});
+
+export const Cotizacion = v.object({
+  rutaId: v.nullish(id, null),
+  rutaEspecial: v.nullish(
+    v.object({
+      origen: texto(80),
+      destino: texto(80),
+      tramos: v.optional(v.array(v.string()), []),
+      servicio,
+      frontera: textoOpcional(80),
+      distanciaKm: enteroOpcional,
+    }),
+    null,
+  ),
+  tipoVehiculoId: id,
+  valorAjustado: decimalOpcional,
+  lineas: v.optional(v.array(v.object({ descripcion: texto(200), cantidad: decimal, valorUnitario: decimal })), []),
+  vigenciaDias: enteroOpcional,
+  formaPago: textoOpcional(120),
+  transitoDias: enteroOpcional,
+});
+
+export const DecisionValorManual = v.object({ aprobado: v.boolean(), nota: textoOpcional(500) });
+
+export const Asignacion = v.object({ unidadId: id, choferId: id });
+
+// ---------- Consultas ----------
+
+export const ConsultaTablero = v.object({
+  q: v.optional(v.string()),
+  estado: v.optional(v.picklist(["SOLICITADO", "COTIZADO", "APROBADO", "RECHAZADO"])),
+  creadoPor: v.optional(v.pipe(v.string(), v.regex(/^\d+$/), v.transform(Number))),
+});
+
+export const ConsultaAuditoria = v.object({
+  usuarioId: v.optional(v.pipe(v.string(), v.regex(/^\d+$/), v.transform(Number))),
+  entidad: v.optional(v.string()),
+  accion: v.optional(v.string()),
+  desde: v.optional(fecha),
+  hasta: v.optional(fecha),
+});
