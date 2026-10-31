@@ -37,8 +37,15 @@ export class TableroService {
     const nombres = await this.parametros.nombresUsuarios(filas.map((f) => f.exp.creadoPor));
     const lista = filas.map(({ exp, sol, cli, cot, asig }) => {
       const detalle = asig?.detalle as
-        | { unidad?: { placaTracto: string; placaRemolque: string | null }; chofer?: { nombre: string } }
+        | {
+            unidad?: { placaTracto: string; placaRemolque: string | null };
+            chofer?: { nombre: string };
+            requisitos?: { requiereAuxiliar?: boolean };
+          }
         | undefined;
+      const auxiliarOk = asig?.auxiliarId
+        ? asig.resultadoAuxiliar === "CUMPLE"
+        : !detalle?.requisitos?.requiereAuxiliar;
       return {
         id: exp.id,
         numero: exp.numero,
@@ -63,6 +70,8 @@ export class TableroService {
               chofer: detalle?.chofer?.nombre ?? null,
               resultadoUnidad: asig.resultadoUnidad,
               resultadoChofer: asig.resultadoChofer,
+              // Unidad Cumple, chofer Apto y, si la regla lo exige, auxiliar Apto (R11, R28).
+              completa: asig.resultadoUnidad === "CUMPLE" && asig.resultadoChofer === "CUMPLE" && auxiliarOk,
             }
           : null,
       };
@@ -84,16 +93,8 @@ export class TableroService {
 
     const abiertos = lista.filter((e) => e.estado === "SOLICITADO" || e.estado === "COTIZADO");
     const atencion = {
-      porVerificar: abiertos.filter(
-        (e) =>
-          e.cotizacion && (e.verificacion?.resultadoUnidad !== "CUMPLE" || e.verificacion.resultadoChofer !== "CUMPLE"),
-      ),
-      porAprobar: abiertos.filter(
-        (e) =>
-          e.estado === "COTIZADO" &&
-          e.verificacion?.resultadoUnidad === "CUMPLE" &&
-          e.verificacion.resultadoChofer === "CUMPLE",
-      ),
+      porVerificar: abiertos.filter((e) => e.cotizacion && !e.verificacion?.completa),
+      porAprobar: abiertos.filter((e) => e.estado === "COTIZADO" && e.verificacion?.completa === true),
       valoresManuales: abiertos.filter((e) => e.cotizacion?.aprobacionManual === "PENDIENTE"),
       documentosPorVencer: [
         ...(await this.parametros.documentosPorVencer()),
