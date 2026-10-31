@@ -1,6 +1,7 @@
 import { desc, eq } from "drizzle-orm";
 import type { ParametrosFacade } from "../../../Parametros/Shared/application/ParametrosFacade";
 import type { Db } from "../../../Shared/infrastructure/persistence/db";
+import type { ClientesService } from "../../Clientes/application/ClientesService";
 import { asignaciones, clientes, cotizaciones, expedientes, solicitudes } from "../../Shared/infrastructure/schema";
 
 export const ESTADOS = ["SOLICITADO", "COTIZADO", "APROBADO", "RECHAZADO"] as const;
@@ -19,6 +20,7 @@ export class TableroService {
   constructor(
     private readonly db: Db,
     private readonly parametros: ParametrosFacade,
+    private readonly clientes: ClientesService,
   ) {}
 
   async resumen(filtro: FiltroTablero) {
@@ -93,7 +95,10 @@ export class TableroService {
           e.verificacion.resultadoChofer === "CUMPLE",
       ),
       valoresManuales: abiertos.filter((e) => e.cotizacion?.aprobacionManual === "PENDIENTE"),
-      documentosPorVencer: await this.parametros.documentosPorVencer(),
+      documentosPorVencer: [
+        ...(await this.parametros.documentosPorVencer()),
+        ...(await this.clientes.documentosPorVencer()),
+      ].sort((a, b) => a.vence.localeCompare(b.vence)),
     };
 
     return { conteos, total: buscados.length, expedientes: expedientesFiltrados, atencion };
