@@ -2,12 +2,13 @@ import { asc, eq } from "drizzle-orm";
 import type { ParametrosFacade } from "../../../Parametros/Shared/application/ParametrosFacade";
 import type { Auditoria } from "../../../Shared/application/Auditoria";
 import type { Actor } from "../../../Shared/domain/Actor";
+import { type ArchivoSubido, validarArchivo } from "../../../Shared/domain/Archivo";
 import { dec, esNumeroPositivo } from "../../../Shared/domain/Dinero";
 import { NoEncontrado, ReglaIncumplida } from "../../../Shared/domain/errors";
 import { ahora, anio, hoy } from "../../../Shared/domain/Fecha";
+import type { AlmacenAdjuntos } from "../../../Shared/infrastructure/AlmacenAdjuntos";
 import type { Db } from "../../../Shared/infrastructure/persistence/db";
 import type { ClientesService, DatosClienteNuevo } from "../../Clientes/application/ClientesService";
-import type { AlmacenAdjuntos } from "../../Shared/infrastructure/AlmacenAdjuntos";
 import { numeroExpediente } from "../../Shared/infrastructure/Numeracion";
 import {
   adjuntos,
@@ -37,12 +38,6 @@ export type DatosSolicitud = {
 };
 
 export type ClienteDeSolicitud = { id: number } | { nuevo: DatosClienteNuevo };
-
-const TIPOS_ADJUNTO = new Map([
-  ["application/pdf", ".pdf"],
-  ["message/rfc822", ".eml"],
-]);
-const MAX_ADJUNTO = 10 * 1024 * 1024;
 
 export class ExpedientesService {
   constructor(
@@ -110,27 +105,10 @@ export class ExpedientesService {
     return this.detalle(expedienteId);
   }
 
-  async adjuntar(
-    actor: Actor,
-    expedienteId: number,
-    tipo: "SOLICITUD" | "ACEPTACION",
-    archivo: { nombre: string; mime: string; contenido: ArrayBuffer },
-  ) {
+  async adjuntar(actor: Actor, expedienteId: number, tipo: "SOLICITUD" | "ACEPTACION", archivo: ArchivoSubido) {
     await this.expediente(expedienteId);
-    const nombre = archivo.nombre.trim() || "adjunto";
-    const extension = nombre.toLowerCase().slice(nombre.lastIndexOf("."));
-    const mime = TIPOS_ADJUNTO.has(archivo.mime)
-      ? archivo.mime
-      : extension === ".eml"
-        ? "message/rfc822"
-        : extension === ".pdf"
-          ? "application/pdf"
-          : null;
-    if (!mime) throw new ReglaIncumplida("Solo se aceptan archivos PDF o .eml", "TIPO_ADJUNTO_INVALIDO");
-    if (archivo.contenido.byteLength === 0) throw new ReglaIncumplida("El archivo está vacío", "ADJUNTO_VACIO");
-    if (archivo.contenido.byteLength > MAX_ADJUNTO)
-      throw new ReglaIncumplida("El archivo supera 10 MB", "ADJUNTO_GRANDE");
-    const clave = `${expedienteId}/${crypto.randomUUID()}${TIPOS_ADJUNTO.get(mime)}`;
+    const { nombre, mime, extension, tamano } = validarArchivo(archivo, ["pdf", "eml"]);
+    const clave = `${expedienteId}/${crypto.randomUUID()}${extension}`;
     await this.almacen.guardar(clave, archivo.contenido);
     const [fila] = await this.db
       .insert(adjuntos)
@@ -139,7 +117,7 @@ export class ExpedientesService {
         tipo,
         nombreArchivo: nombre,
         mime,
-        tamano: archivo.contenido.byteLength,
+        tamano,
         clave,
         subidoPor: actor.usuarioId,
         subidoEn: ahora(),
@@ -194,7 +172,7 @@ export class ExpedientesService {
       .from(adjuntos)
       .where(eq(adjuntos.expedienteId, id))
       .orderBy(asc(adjuntos.id));
-    const nombres = await this.parametros.nombresUsuarios(
+    const nombres = await this.parametros.usuarios(
       [
         exp.creadoPor,
         exp.decididoPor,
@@ -207,7 +185,9 @@ export class ExpedientesService {
       ].filter((x): x is number => x != null),
     );
     const usuario = (uid: number | null | undefined) =>
-      uid == null ? null : { id: uid, nombre: nombres.get(uid) ?? `#${uid}` };
+      uid == null
+        ? null
+        : { id: uid, nombre: nombres.get(uid)?.nombre ?? `#${uid}`, cargo: nombres.get(uid)?.cargo ?? "" };
     return {
       id: exp.id,
       numero: exp.numero,

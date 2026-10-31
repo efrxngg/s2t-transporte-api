@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { crearApp } from "../src/apps/transporte/backend/app";
 import { crearContenedor } from "../src/apps/transporte/backend/container";
-import type { AlmacenAdjuntos } from "../src/Contexts/Expedientes/Shared/infrastructure/AlmacenAdjuntos";
+import type { AlmacenAdjuntos } from "../src/Contexts/Shared/infrastructure/AlmacenAdjuntos";
 import { abrirBaseDeDatos } from "../src/Contexts/Shared/infrastructure/persistence/db";
 import { sembrar } from "../src/Contexts/Shared/infrastructure/persistence/semilla";
 

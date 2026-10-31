@@ -1,4 +1,4 @@
-import { AlmacenEnDisco } from "../../../Contexts/Expedientes/Shared/infrastructure/AlmacenAdjuntos";
+import { AlmacenEnDisco } from "../../../Contexts/Shared/infrastructure/AlmacenAdjuntos";
 import { abrirBaseDeDatos } from "../../../Contexts/Shared/infrastructure/persistence/db";
 import { crearApp } from "./app";
 import { crearContenedor } from "./container";
