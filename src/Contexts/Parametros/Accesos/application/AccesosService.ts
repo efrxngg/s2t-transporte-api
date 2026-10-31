@@ -1,9 +1,9 @@
-import { asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 import type { Auditoria } from "../../../Shared/application/Auditoria";
 import type { Actor } from "../../../Shared/domain/Actor";
 import { Conflicto, NoEncontrado, Prohibido, ReglaIncumplida } from "../../../Shared/domain/errors";
 import { ahora } from "../../../Shared/domain/Fecha";
-import type { Db } from "../../../Shared/infrastructure/persistence/db";
+import type { Db, Tx } from "../../../Shared/infrastructure/persistence/db";
 import { permisos, roles, rolPermisos, usuarioRoles, usuarios } from "../../Shared/infrastructure/schema";
 import { tieneConflictoDeFunciones } from "../domain/Permisos";
 
@@ -89,6 +89,7 @@ export class AccesosService {
       if (datos.permisos.length) {
         await tx.insert(rolPermisos).values(datos.permisos.map((p) => ({ rolId: id, permiso: p })));
       }
+      await this.asegurarAdministrador(tx);
       await this.auditoria.registrar(
         tx,
         actor,
@@ -207,6 +208,7 @@ export class AccesosService {
         .update(usuarios)
         .set({ activo, motivoEstado: motivo, estadoCambiadoPor: actor.usuarioId, estadoCambiadoEn: ahora() })
         .where(eq(usuarios.id, id));
+      await this.asegurarAdministrador(tx);
       await this.auditoria.registrar(
         tx,
         actor,
@@ -229,6 +231,7 @@ export class AccesosService {
     await this.db.transaction(async (tx) => {
       await tx.delete(usuarioRoles).where(eq(usuarioRoles.usuarioId, id));
       if (rolIds.length) await tx.insert(usuarioRoles).values(rolIds.map((rolId) => ({ usuarioId: id, rolId })));
+      await this.asegurarAdministrador(tx);
       await this.auditoria.registrar(
         tx,
         actor,
@@ -250,6 +253,23 @@ export class AccesosService {
       .from(usuarios)
       .where(inArray(usuarios.id, unicos));
     return new Map(filas.map((f) => [f.id, f.nombre]));
+  }
+
+  /** Siempre debe quedar un usuario activo que administre usuarios; si no, nadie podría corregirlo. */
+  private async asegurarAdministrador(tx: Tx) {
+    const [fila] = await tx
+      .select({ id: usuarios.id })
+      .from(usuarios)
+      .innerJoin(usuarioRoles, eq(usuarioRoles.usuarioId, usuarios.id))
+      .innerJoin(rolPermisos, eq(rolPermisos.rolId, usuarioRoles.rolId))
+      .where(and(eq(usuarios.activo, true), eq(rolPermisos.permiso, "seguridad.usuarios")))
+      .limit(1);
+    if (!fila) {
+      throw new ReglaIncumplida(
+        "Debe quedar al menos un usuario activo con el permiso seguridad.usuarios",
+        "SIN_ADMINISTRADOR",
+      );
+    }
   }
 
   private async usuario(id: number) {

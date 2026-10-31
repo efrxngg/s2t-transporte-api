@@ -274,6 +274,18 @@ describe("Reglas de control", () => {
     expect(lista.json.map((u: { id: number }) => u.id)).not.toContain(USUARIOS.asistente);
   });
 
+  test("siempre queda un usuario activo que administra usuarios", async () => {
+    const api2 = await crearApiDePrueba();
+    const quitarGerencia = await api2.gerencia.put(`/accesos/usuarios/${USUARIOS.gerencia}/roles`, { roles: [1] });
+    expect(quitarGerencia.status).toBe(422);
+    expect(quitarGerencia.json.error.codigo).toBe("SIN_ADMINISTRADOR");
+    const vaciarRol = await api2.gerencia.put("/accesos/roles/3", {
+      nombre: "Gerencia",
+      permisos: ["tablero.ver_todo"],
+    });
+    expect(vaciarRol.json.error.codigo).toBe("SIN_ADMINISTRADOR");
+  });
+
   test("auditoría registra aprobaciones, tarifas y roles con usuario y fecha", async () => {
     const r = await api.gerencia.get("/auditoria?accion=tarifa");
     expect(r.json[0].accion).toBe("tarifa.cambiar");
