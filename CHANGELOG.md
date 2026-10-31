@@ -2,6 +2,12 @@
 
 Formato de [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones con [SemVer](https://semver.org/lang/es/).
 
+## [0.2.1] - 2026-10-31
+
+### Corregido
+
+- El panel «Requiere atención» considera el conductor auxiliar: una solicitud pasa a «por aprobar» solo con la verificación completa (R28).
+
 ## [0.2.0] - 2026-10-31
 
 ### Añadido
