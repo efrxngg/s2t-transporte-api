@@ -1,6 +1,8 @@
 # PRD – MVP Módulo de Transporte SCRUM2TRANS
 
-Oct 30, 2026 · @Efren
+Oct 30, 2026 · @Efren · v1.1 del 31/10/2026
+
+> **Cambios en la v1.1.** Se revisaron los formatos de la empresa (`docs/formatos/`) y se agregan cinco requisitos P0: cotización impresa según el formato 2 (R27), registro completo del conductor y su auxiliar (R28), registro completo de la unidad con tracto, remolque y contenedor (R29), registro de clientes con sus 9 documentos (R30) y archivo PDF o foto en cada documento (R31).
 
 ## Resumen
 
@@ -8,7 +10,7 @@ El MVP del Módulo de Transporte SCRUM2TRANS digitaliza la entrada de cada viaje
 
 El cliente es Bolivariana de Transportes de Carga Transbolivariana C.A. (Tulcán, Ecuador), que mueve carga nacional e internacional por carretera entre Ecuador y Colombia. El MVP lo usan tres roles internos: Comercial, Operaciones y Gerencia.
 
-La referencia visual son los mockups del canvas «SCRUM2TRANS – Módulo de Transporte». Los datos de ejemplo salen de los formatos reales de la empresa (orden de cargue TRS-TB 2026-1305, CPIC 026746, liquidación CPI 026705, factura 001-002-000000834).
+La referencia visual son los mockups del canvas «SCRUM2TRANS – Módulo de Transporte». Los datos de ejemplo salen de los formatos reales de la empresa (orden de cargue TRS-TB 2026-1305, CPIC 026746, liquidación CPI 026705, factura 001-002-000000834). Los formatos originales están en `docs/formatos/`: 2. Modelo cotización, 4. Registro cliente, 5. Registro conductor, 5. Registro de vehículo y 6. Orden de cargue son la referencia de campos del MVP; el resto (check lists, CPIC, MCI, guía, liquidación, factura, retención) es referencia de fases siguientes.
 
 ## Problema
 
@@ -70,7 +72,7 @@ El MVP maneja tres roles internos; un usuario puede tener más de uno y sus perm
 | Paradas, vehículos y choferes | Ver | Editar | Ver |
 | Usuarios, roles y permisos | — | — | Editar |
 
-Los permisos se definen por acción (por ejemplo `solicitud.aprobar`, `param.tarifas.editar`); el catálogo inicial tiene 20. Los roles de inspector, conductor, contabilidad, tesorería y cliente se agregan cuando entren sus módulos.
+Los permisos se definen por acción (por ejemplo `solicitud.aprobar`, `param.tarifas.editar`); el catálogo inicial tiene 20. El registro de clientes (R30) usa los permisos de la solicitud: `solicitud.ver` para consultarlo y `solicitud.crear` o `solicitud.editar` para mantenerlo; los archivos y fotos de la flota (R31) usan `param.operacion.ver` y `param.operacion.editar`. Los roles de inspector, conductor, contabilidad, tesorería y cliente se agregan cuando entren sus módulos.
 
 ## Alcance funcional y flujo
 
@@ -114,7 +116,7 @@ La parametrización alimenta dos pasos: rutas y tarifas llenan la cotización, y
 
 ## Requisitos
 
-Son 21 requisitos imprescindibles (P0), 4 deseables (P1) y 10 futuros (P2) que condicionan el diseño desde ahora.
+Son 26 requisitos imprescindibles (P0), 4 deseables (P1) y 10 futuros (P2) que condicionan el diseño desde ahora.
 
 **P0 · sin estos no se libera el MVP**
 
@@ -141,12 +143,17 @@ Son 21 requisitos imprescindibles (P0), 4 deseables (P1) y 10 futuros (P2) que c
 | R24 | Cotización | Tarifa por ruta y tipo de equipo con vigencia; recargos como líneas manuales en la cotización; ruta especial y valor manual con aprobación de Gerencia | Sin tarifa vigente, la cotización pide valor manual y no se envía hasta que Gerencia lo apruebe |
 | R25 | Parametrización | Tipos de equipo con capacidad, volumen y clases de carga permitidas; la unidad guarda su capacidad real | Una unidad sin capacidad cargada queda Por confirmar en la verificación |
 | R26 | Verificación | Reglas de calificación del chofer por tipo de equipo y clase de carga (licencia mínima, documentos, capacitaciones) | Un chofer con licencia inferior a la mínima de la regla queda No cumple |
+| R27 | Cotización | Impresión de la cotización según el formato 2: datos del cliente (razón social, RUC, dirección, contacto, teléfono, correo), descripción del servicio (origen, destino, carga, peso, volumen, fecha, tipo de servicio, vehículo, condiciones), detalle económico con cargue y descargue, custodia y otros servicios, condiciones comerciales, bloque de aceptación del cliente y «Elaborado por» con nombre y cargo | La impresión trae todos los campos del formato y los rubros sugeridos aparecen al armar una cotización nueva |
+| R28 | Parametrización | Registro del conductor según el formato 5: tipo y número de documento, nacionalidad, fecha de nacimiento, dirección, teléfono, correo, y licencia con número, categoría, país emisor y vencimiento. El conductor auxiliar se asigna en la verificación y es obligatorio cuando el tránsito supera las horas de la regla | Sin auxiliar Apto, una ruta que lo exige no se aprueba |
+| R29 | Parametrización | Registro de la unidad según el formato 5: tracto (placa, marca, modelo, año, color, VIN, país de matrícula), remolque (placa, marca, tipo, año, país, habilitación) y contenedor si aplica (número, tipo, tara, capacidad, sello) | Cada parte se guarda por separado y la verificación sigue usando la capacidad real de la unidad |
+| R30 | Clientes | Registro del cliente según el formato 4 con sus 9 documentos (RUC, cédula del representante, certificaciones OEA/ISO/BASC, certificación bancaria, IESS, servicio básico, nombramiento, nómina de accionistas, formulario de calificación), con vencimiento y alerta | Un prospecto pasa a Registrado solo con los 9 documentos cargados y vigentes |
+| R31 | Documentos | Cada documento de unidad, chofer o cliente guarda su archivo (PDF o imagen) y la unidad guarda sus fotos | El archivo se descarga desde la ficha; solo se aceptan PDF, JPG o PNG de hasta 10 MB |
 
 **P1 · deseables dentro del MVP**
 
 | ID | Requisito | Criterio de aceptación |
 | --- | --- | --- |
-| R19 | Envío de la cotización en PDF por correo desde el sistema | El PDF lleva logo, número COT-TB y datos de la cotización; el envío queda en el expediente |
+| R19 | Envío de la cotización en PDF por correo desde el sistema | El PDF sigue el formato de R27 con logo y número COT-TB; el envío queda en el expediente |
 | R20 | Registro de la aceptación del cliente con su correo o firma adjunta | La solicitud pasa a Cotizado aceptada y el adjunto queda en el expediente |
 | R21 | Exportar el tablero a Excel | El archivo trae las mismas columnas y filtros que se ven en pantalla |
 | R22 | Auditoría consultable de cambios en tarifas, roles y aprobaciones | Gerencia filtra por usuario, fecha y tipo de cambio |
@@ -197,16 +204,17 @@ El expediente es el centro: una solicitud abre un expediente, tiene una cotizaci
 | --- | --- | --- |
 | Expediente | Número, estado, fecha de apertura | Solicitud (1), Cotización (1), Asignación (0..1) |
 | Solicitud | Canal, origen, destino, exportador, tipo de carga, tonelaje, volumen, bultos, valor, fecha, condiciones, adjuntos | Cliente, Expediente, Usuario creador |
-| Cliente | Razón social, identificación, dirección, contacto, teléfono, correo, estado (prospecto o registrado) | Solicitudes |
+| Cliente | Razón social, identificación, dirección, contacto, teléfono, correo, estado (prospecto o registrado) | Solicitudes, Documentos de cliente |
 | Cotización | Número COT-TB, ruta, tipo de vehículo, rubros, valor propuesto y ajustado, IVA, total, vigencia, forma de pago, tránsito, estado | Expediente, Ruta, Tipo de vehículo |
 | Ruta | Nombre, tramos, servicio, frontera, distancia, tránsito, estado | Tarifas, Cotizaciones |
 | Tarifa | Ruta, tipo de equipo, valor, vigencia desde y hasta, usuario | Ruta, Tipo de vehículo |
 | Tipo de vehículo | Carrocería, capacidad, volumen, cargas permitidas, habilitado internacional | Unidades, Requisitos de chofer |
-| Unidad | Placa tracto y remolque, marca, año, flota (propia o tercero), habilitación, GPS | Tipo de vehículo, Transportista, Documentos |
-| Chofer | Nombre, documento, nacionalidad, licencia, flota | Documentos |
-| Documento | Tipo, número, vencimiento, archivo | Unidad o Chofer, Tipo de documento |
-| Tipo de documento | Nombre, aplica a (unidad o chofer), obligatorio, solo internacional, días de alerta | Documentos |
-| Asignación | Unidad, chofer, resultado de la verificación, aprobado o rechazado, motivo, usuario, fecha | Expediente |
+| Unidad | Tracto (placa, marca, modelo, año, color, VIN, país de matrícula), remolque (placa, marca, tipo, año, país, habilitación), contenedor (número, tipo, tara, capacidad, sello), flota, capacidad real, habilitación CAN, GPS | Tipo de vehículo, Transportista, Documentos, Fotos |
+| Foto de unidad | Archivo, usuario, fecha | Unidad |
+| Chofer | Nombre, tipo y número de documento, nacionalidad, fecha de nacimiento, dirección, teléfono, correo, licencia (número, categoría, país emisor), flota | Documentos, Asignación (como chofer o auxiliar) |
+| Documento | Tipo, número, vencimiento, archivo (PDF o imagen) | Unidad, Chofer, Transportista o Cliente, Tipo de documento |
+| Tipo de documento | Nombre, aplica a (unidad, chofer, transportista o cliente), obligatorio, solo internacional, días de alerta | Documentos |
+| Asignación | Unidad, chofer, auxiliar si la regla lo exige, resultado de la verificación, aprobado o rechazado, motivo, usuario, fecha | Expediente |
 | Usuario | Nombre, cédula, correo, cargo, estado | Roles |
 | Rol | Nombre, descripción | Permisos, Usuarios |
 | Permiso | Código, módulo, acción, descripción | Roles |
