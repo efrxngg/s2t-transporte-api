@@ -1,0 +1,54 @@
+import type { AccesosService } from "../../Accesos/application/AccesosService";
+import type { FlotaService } from "../../Flota/application/FlotaService";
+import type { RutasService } from "../../Rutas/application/RutasService";
+import type { Servicio, TarifasService } from "../../Tarifas/application/TarifasService";
+
+/**
+ * Interfaz pública del módulo de parámetros. Expedientes solo pasa por aquí:
+ * nunca lee las tablas de parámetros directamente.
+ */
+export class ParametrosFacade {
+  constructor(
+    private readonly rutas: RutasService,
+    private readonly tarifas: TarifasService,
+    private readonly flota: FlotaService,
+    private readonly accesos: AccesosService,
+  ) {}
+
+  ruta(id: number) {
+    return this.rutas.obtener(id);
+  }
+
+  tipoVehiculo(id: number) {
+    return this.flota.obtenerTipoVehiculo(id);
+  }
+
+  tarifaVigente(rutaId: number, tipoVehiculoId: number, fecha?: string) {
+    return this.tarifas.vigente(rutaId, tipoVehiculoId, fecha);
+  }
+
+  ivaVigente(servicio: Servicio) {
+    return this.tarifas.ivaVigente(servicio);
+  }
+
+  clasesCarga() {
+    return this.flota.clasesCarga();
+  }
+
+  datosVerificacion() {
+    return this.flota.datosVerificacion();
+  }
+
+  documentosPorVencer() {
+    return this.flota.documentosPorVencer();
+  }
+
+  nombresUsuarios(ids: number[]) {
+    return this.accesos.nombres(ids);
+  }
+}
+
+// Reglas de documentos y licencias que la verificación aplica sobre los datos de parámetros.
+export { estadoDocumento, rangoLicencia } from "../../Flota/domain/Documentos";
+
+export type DatosVerificacion = Awaited<ReturnType<FlotaService["datosVerificacion"]>>;

@@ -1,0 +1,233 @@
+import { index, integer, primaryKey, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+
+// Tablas del módulo de parámetros. Expedientes no las lee directo: usa ParametrosFacade.
+
+const auditoriaCambio = {
+  actualizadoPor: integer("actualizado_por"),
+  actualizadoEn: text("actualizado_en"),
+};
+
+const desactivacion = {
+  activo: integer("activo", { mode: "boolean" }).notNull().default(true),
+  motivoEstado: text("motivo_estado"),
+  estadoCambiadoPor: integer("estado_cambiado_por"),
+  estadoCambiadoEn: text("estado_cambiado_en"),
+};
+
+// ---------- Accesos ----------
+
+export const permisos = sqliteTable("par_permisos", {
+  codigo: text("codigo").primaryKey(),
+  modulo: text("modulo").notNull(),
+  accion: text("accion").notNull(),
+  descripcion: text("descripcion").notNull(),
+  orden: integer("orden").notNull(),
+});
+
+export const roles = sqliteTable("par_roles", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  codigo: text("codigo").notNull().unique(),
+  nombre: text("nombre").notNull(),
+  descripcion: text("descripcion").notNull().default(""),
+  ...auditoriaCambio,
+});
+
+export const rolPermisos = sqliteTable(
+  "par_rol_permisos",
+  {
+    rolId: integer("rol_id").notNull(),
+    permiso: text("permiso").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.rolId, t.permiso] })],
+);
+
+export const usuarios = sqliteTable("par_usuarios", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  nombre: text("nombre").notNull(),
+  cedula: text("cedula").notNull(),
+  correo: text("correo").notNull().unique(),
+  cargo: text("cargo").notNull().default(""),
+  ultimoAcceso: text("ultimo_acceso"),
+  creadoEn: text("creado_en").notNull(),
+  ...auditoriaCambio,
+  ...desactivacion,
+});
+
+export const usuarioRoles = sqliteTable(
+  "par_usuario_roles",
+  {
+    usuarioId: integer("usuario_id").notNull(),
+    rolId: integer("rol_id").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.usuarioId, t.rolId] })],
+);
+
+// ---------- Rutas, tarifas e impuestos ----------
+
+export const rutas = sqliteTable("par_rutas", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  nombre: text("nombre").notNull(),
+  origen: text("origen").notNull(),
+  destino: text("destino").notNull(),
+  tramos: text("tramos", { mode: "json" }).$type<string[]>().notNull(),
+  servicio: text("servicio", { enum: ["NACIONAL", "INTERNACIONAL"] }).notNull(),
+  frontera: text("frontera"),
+  operacion: text("operacion", { enum: ["PROPIA", "SUBCONTRATADA", "MIXTA"] })
+    .notNull()
+    .default("PROPIA"),
+  distanciaKm: integer("distancia_km"),
+  transitoDias: integer("transito_dias"),
+  paradas: integer("paradas"),
+  ...auditoriaCambio,
+  ...desactivacion,
+});
+
+export const tarifas = sqliteTable(
+  "par_tarifas",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    rutaId: integer("ruta_id").notNull(),
+    tipoVehiculoId: integer("tipo_vehiculo_id").notNull(),
+    valor: text("valor").notNull(),
+    vigenciaDesde: text("vigencia_desde").notNull(),
+    vigenciaHasta: text("vigencia_hasta"),
+    ...auditoriaCambio,
+  },
+  (t) => [index("par_tarifas_ruta_tipo").on(t.rutaId, t.tipoVehiculoId)],
+);
+
+export const tarifaHistorial = sqliteTable("par_tarifa_historial", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  tarifaId: integer("tarifa_id").notNull(),
+  valorAnterior: text("valor_anterior"),
+  valorNuevo: text("valor_nuevo").notNull(),
+  vigenciaDesde: text("vigencia_desde").notNull(),
+  vigenciaHasta: text("vigencia_hasta"),
+  usuarioId: integer("usuario_id").notNull(),
+  fecha: text("fecha").notNull(),
+});
+
+export const impuestos = sqliteTable("par_impuestos", {
+  servicio: text("servicio", { enum: ["NACIONAL", "INTERNACIONAL"] }).primaryKey(),
+  // null = Contabilidad todavía no lo definió; no se puede cotizar ese servicio.
+  porcentaje: text("porcentaje"),
+  vigenteDesde: text("vigente_desde").notNull(),
+  ...auditoriaCambio,
+});
+
+// ---------- Flota ----------
+
+export const clasesCarga = sqliteTable("par_clases_carga", {
+  codigo: text("codigo").primaryKey(),
+  nombre: text("nombre").notNull(),
+  orden: integer("orden").notNull(),
+});
+
+export const tiposVehiculo = sqliteTable("par_tipos_vehiculo", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  nombre: text("nombre").notNull(),
+  carroceria: text("carroceria").notNull(),
+  capacidadKg: text("capacidad_kg"),
+  volumenM3: text("volumen_m3"),
+  clasesPermitidas: text("clases_permitidas", { mode: "json" }).$type<string[]>().notNull(),
+  habilitableInternacional: integer("habilitable_internacional", { mode: "boolean" }).notNull().default(false),
+  ...auditoriaCambio,
+  ...desactivacion,
+});
+
+export const transportistas = sqliteTable("par_transportistas", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  tipo: text("tipo", { enum: ["PROPIO", "TERCERO"] }).notNull(),
+  razonSocial: text("razon_social").notNull(),
+  ruc: text("ruc"),
+  permisoOperacion: text("permiso_operacion"),
+  poliza: text("poliza"),
+  estado: text("estado", { enum: ["EN_CALIFICACION", "APROBADO", "SUSPENDIDO"] }).notNull(),
+  ...auditoriaCambio,
+  ...desactivacion,
+});
+
+export const unidades = sqliteTable(
+  "par_unidades",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    placaTracto: text("placa_tracto").notNull(),
+    placaRemolque: text("placa_remolque"),
+    marca: text("marca"),
+    anio: text("anio"),
+    tipoVehiculoId: integer("tipo_vehiculo_id"),
+    transportistaId: integer("transportista_id").notNull(),
+    // Capacidad real de la unidad; sin ella la verificación queda Por confirmar.
+    capacidadKg: text("capacidad_kg"),
+    volumenM3: text("volumen_m3"),
+    habilitacionCan: text("habilitacion_can"),
+    gps: text("gps", { enum: ["ACTIVO", "INACTIVO"] }),
+    ...auditoriaCambio,
+    ...desactivacion,
+  },
+  (t) => [uniqueIndex("par_unidades_placa").on(t.placaTracto)],
+);
+
+export const choferes = sqliteTable(
+  "par_choferes",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    nombre: text("nombre").notNull(),
+    documento: text("documento").notNull(),
+    nacionalidad: text("nacionalidad"),
+    licenciaNumero: text("licencia_numero"),
+    licenciaCategoria: text("licencia_categoria"),
+    experienciaAnios: integer("experiencia_anios"),
+    transportistaId: integer("transportista_id").notNull(),
+    ...auditoriaCambio,
+    ...desactivacion,
+  },
+  (t) => [uniqueIndex("par_choferes_documento").on(t.documento)],
+);
+
+export const tiposDocumento = sqliteTable("par_tipos_documento", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  // Código fijo para los documentos que la verificación muestra en su propia columna.
+  codigo: text("codigo").unique(),
+  nombre: text("nombre").notNull(),
+  aplicaA: text("aplica_a", { enum: ["UNIDAD", "CHOFER", "TRANSPORTISTA"] }).notNull(),
+  obligatorio: integer("obligatorio", { mode: "boolean" }).notNull().default(true),
+  soloInternacional: integer("solo_internacional", { mode: "boolean" }).notNull().default(false),
+  conVencimiento: integer("con_vencimiento", { mode: "boolean" }).notNull().default(true),
+  diasAlerta: integer("dias_alerta").notNull().default(30),
+  orden: integer("orden").notNull().default(0),
+  ...auditoriaCambio,
+  ...desactivacion,
+});
+
+export const documentos = sqliteTable(
+  "par_documentos",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    tipoDocumentoId: integer("tipo_documento_id").notNull(),
+    unidadId: integer("unidad_id"),
+    choferId: integer("chofer_id"),
+    transportistaId: integer("transportista_id"),
+    numero: text("numero"),
+    vence: text("vence"),
+    ...auditoriaCambio,
+  },
+  (t) => [
+    index("par_documentos_unidad").on(t.unidadId),
+    index("par_documentos_chofer").on(t.choferId),
+    index("par_documentos_transportista").on(t.transportistaId),
+  ],
+);
+
+export const reglasChofer = sqliteTable("par_reglas_chofer", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  // null = aplica a cualquier tipo de equipo o clase de carga; gana la regla más específica.
+  tipoVehiculoId: integer("tipo_vehiculo_id"),
+  claseCarga: text("clase_carga"),
+  licenciaMinima: text("licencia_minima").notNull(),
+  experienciaMinimaAnios: integer("experiencia_minima_anios"),
+  documentosRequeridos: text("documentos_requeridos", { mode: "json" }).$type<number[]>().notNull(),
+  auxiliarDesdeHoras: integer("auxiliar_desde_horas"),
+  ...auditoriaCambio,
+  ...desactivacion,
+});
