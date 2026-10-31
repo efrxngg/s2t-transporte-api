@@ -5,6 +5,7 @@ import {
 } from "../../../Parametros/Shared/application/ParametrosFacade";
 import { dec } from "../../../Shared/domain/Dinero";
 import { maxFecha } from "../../../Shared/domain/Fecha";
+import { fechaTexto, numeroTexto } from "../../../Shared/domain/Texto";
 
 // Cómo decide la verificación (PRD, «Modelo flexible»):
 // Cumple si pasa todo; No cumple si falla una regla; Por confirmar si falta un dato.
@@ -70,8 +71,8 @@ function criterioDocumento(
   const numero = doc?.numero ? `${doc.numero} · ` : "";
   if (estado === "FALTANTE") return faltante;
   if (estado === "SIN_FECHA") return porConfirmar(`${numero}sin fecha de vencimiento`);
-  if (estado === "VENCIDO") return noCumple(`${numero}vencido el ${doc?.vence}`);
-  return cumple(`${numero}vence ${doc?.vence ?? "—"}`);
+  if (estado === "VENCIDO") return noCumple(`${numero}vencido el ${fechaTexto(doc?.vence)}`);
+  return cumple(`${numero}vence ${fechaTexto(doc?.vence)}`);
 }
 
 function criterioDocumentos(
@@ -100,7 +101,7 @@ function criterioDocumentos(
         (titular.unidadId ? d.unidadId === titular.unidadId : d.choferId === titular.choferId),
     );
     const estado = estadoDocumento(tipo, doc, referencia, hoy);
-    if (estado === "VENCIDO") vencidos.push(tipo.nombre);
+    if (estado === "VENCIDO") vencidos.push(`${tipo.nombre} (${fechaTexto(doc?.vence)})`);
     if (estado === "FALTANTE" || estado === "SIN_FECHA") faltantes.push(tipo.nombre);
   }
   if (vencidos.length) return noCumple(`Vencidos: ${vencidos.join(", ")}`);
@@ -122,16 +123,16 @@ export function evaluarUnidades(datos: DatosVerificacion, carga: CargaAVerificar
       u.capacidadKg == null
         ? porConfirmar("Sin capacidad registrada")
         : dec(u.capacidadKg).gte(peso)
-          ? cumple(`${u.capacidadKg} kg`)
-          : noCumple(`${u.capacidadKg} kg no alcanza para ${carga.pesoKg} kg`);
+          ? cumple(`${numeroTexto(u.capacidadKg)} kg`)
+          : noCumple(`${numeroTexto(u.capacidadKg)} kg no alcanza para ${numeroTexto(carga.pesoKg)} kg`);
 
     const volUnidad = u.volumenM3 ?? tipo?.volumenM3 ?? null;
     const volumenCrit: Criterio =
       volUnidad == null
         ? porConfirmar("Sin volumen registrado")
         : dec(volUnidad).gte(volumen)
-          ? cumple(`${volUnidad} m³`)
-          : noCumple(`${volUnidad} m³ no alcanza para ${carga.volumenM3} m³`);
+          ? cumple(`${numeroTexto(volUnidad)} m³`)
+          : noCumple(`${numeroTexto(volUnidad)} m³ no alcanza para ${numeroTexto(carga.volumenM3)} m³`);
 
     const carroceria: Criterio = !tipo
       ? porConfirmar("Sin tipo de unidad")
