@@ -43,12 +43,20 @@ export function idParam(c: Context, nombre = "id"): number {
   return valor;
 }
 
+/** Respuesta de descarga con el nombre original del archivo. */
+export function descarga(c: Context, archivo: { nombre: string; mime: string; contenido: ArrayBuffer }) {
+  return c.body(archivo.contenido, 200, {
+    "Content-Type": archivo.mime,
+    "Content-Disposition": `attachment; filename*=UTF-8''${encodeURIComponent(archivo.nombre)}`,
+  });
+}
+
 /** Lee un archivo de un formulario multipart. */
 export async function archivoDeFormulario(c: Context, campo = "archivo") {
   const form = await c.req.formData().catch(() => null);
   const archivo = form?.get(campo);
   if (!(archivo instanceof File)) {
-    throw new ErrorDeEntrada([{ message: "Adjunte un archivo PDF o .eml", path: [{ key: campo }] }]);
+    throw new ErrorDeEntrada([{ message: "Adjunte un archivo", path: [{ key: campo }] }]);
   }
   return { form, archivo: { nombre: archivo.name, mime: archivo.type, contenido: await archivo.arrayBuffer() } };
 }

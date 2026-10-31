@@ -1,7 +1,7 @@
 import type { Hono } from "hono";
 import type { Contenedor } from "../container";
 import { documentador } from "../controllers/contrato";
-import { archivoDeFormulario, type Env, idParam } from "../controllers/http";
+import { archivoDeFormulario, descarga, type Env, idParam } from "../controllers/http";
 import * as S from "../schemas";
 
 export function rutasDeExpedientes(app: Hono<Env>, k: Contenedor) {
@@ -13,8 +13,60 @@ export function rutasDeExpedientes(app: Hono<Env>, k: Contenedor) {
     async (c) => c.json(await k.tablero.resumen(c.req.valid("query"))),
   );
 
-  app.get("/clientes", d.op("get", "/clientes", "Buscar clientes por razón social o identificación"), async (c) =>
-    c.json(await k.clientes.buscar(c.req.query("q"))),
+  const cl = documentador("Clientes");
+  app.get(
+    "/clientes",
+    cl.op("get", "/clientes", "Buscar clientes (q, estado) con el resumen de sus documentos"),
+    async (c) => {
+      const estado = c.req.query("estado");
+      return c.json(
+        await k.clientes.buscar(
+          c.req.query("q"),
+          estado === "PROSPECTO" || estado === "REGISTRADO" ? estado : undefined,
+        ),
+      );
+    },
+  );
+  app.post("/clientes", cl.json("post", "/clientes", "Registrar cliente como prospecto", S.ClienteNuevo), async (c) =>
+    c.json(await k.clientes.crear(c.get("actor"), c.req.valid("json")), 201),
+  );
+  app.get("/clientes/:id", cl.op("get", "/clientes/:id", "Ficha del cliente con sus documentos"), async (c) =>
+    c.json(await k.clientes.ficha(idParam(c))),
+  );
+  app.put("/clientes/:id", cl.json("put", "/clientes/:id", "Editar datos del cliente", S.ClienteNuevo), async (c) =>
+    c.json(await k.clientes.editar(c.get("actor"), idParam(c), c.req.valid("json"))),
+  );
+  app.put(
+    "/clientes/:id/documentos",
+    cl.json("put", "/clientes/:id/documentos", "Registrar número y vencimiento de un documento", S.DocumentoCliente),
+    async (c) => c.json(await k.clientes.guardarDocumento(c.get("actor"), idParam(c), c.req.valid("json"))),
+  );
+  app.post(
+    "/clientes/:id/documentos/:tipoDocumentoId/archivo",
+    cl.op(
+      "post",
+      "/clientes/:id/documentos/:tipoDocumentoId/archivo",
+      "Subir el archivo del documento (PDF o imagen)",
+      {
+        multipart: { archivo: "archivo" },
+      },
+    ),
+    async (c) => {
+      const { archivo } = await archivoDeFormulario(c);
+      return c.json(await k.clientes.subirArchivo(c.get("actor"), idParam(c), idParam(c, "tipoDocumentoId"), archivo));
+    },
+  );
+  app.get(
+    "/clientes/:id/documentos/:tipoDocumentoId/archivo",
+    cl.op("get", "/clientes/:id/documentos/:tipoDocumentoId/archivo", "Descargar el archivo del documento", {
+      binaria: true,
+    }),
+    async (c) => descarga(c, await k.clientes.descargarArchivo(idParam(c), idParam(c, "tipoDocumentoId"))),
+  );
+  app.post(
+    "/clientes/:id/registro",
+    cl.op("post", "/clientes/:id/registro", "Pasar el prospecto a Registrado con sus documentos completos"),
+    async (c) => c.json(await k.clientes.registrar(c.get("actor"), idParam(c))),
   );
 
   app.post(
@@ -112,8 +164,8 @@ export function rutasDeExpedientes(app: Hono<Env>, k: Contenedor) {
     "/expedientes/:id/asignacion",
     d.json("put", "/expedientes/:id/asignacion", "Elegir unidad y chofer", S.Asignacion),
     async (c) => {
-      const { unidadId, choferId } = c.req.valid("json");
-      return c.json(await k.verificacion.asignar(c.get("actor"), idParam(c), unidadId, choferId));
+      const { unidadId, choferId, auxiliarId } = c.req.valid("json");
+      return c.json(await k.verificacion.asignar(c.get("actor"), idParam(c), unidadId, choferId, auxiliarId));
     },
   );
   app.post(

@@ -87,8 +87,23 @@ export const Calificacion = v.object({
 export const Unidad = v.object({
   placaTracto: texto(12),
   placaRemolque: textoOpcional(12),
+  // Tracto camión, remolque y contenedor según el formato 5 · Registro de vehículo (R29)
   marca: textoOpcional(80),
-  anio: textoOpcional(30),
+  modelo: textoOpcional(80),
+  anio: textoOpcional(4),
+  color: textoOpcional(40),
+  vin: textoOpcional(30),
+  paisMatricula: textoOpcional(40),
+  remolqueMarca: textoOpcional(80),
+  remolqueTipo: textoOpcional(80),
+  remolqueAnio: textoOpcional(4),
+  remolquePais: textoOpcional(40),
+  remolqueHabilitacion: textoOpcional(40),
+  contenedorNumero: textoOpcional(20),
+  contenedorTipo: textoOpcional(40),
+  contenedorTaraKg: decimalOpcional,
+  contenedorCapacidad: textoOpcional(40),
+  contenedorSello: textoOpcional(40),
   tipoVehiculoId: v.nullish(id, null),
   transportistaId: id,
   capacidadKg: decimalOpcional,
@@ -98,18 +113,25 @@ export const Unidad = v.object({
 });
 
 export const Chofer = v.object({
+  // Datos del formato 5 · Registro conductor y auxiliar (R28)
   nombre: texto(160),
+  tipoDocumento: v.optional(v.picklist(["CEDULA", "PASAPORTE", "OTRO"]), "CEDULA"),
   documento: texto(20),
   nacionalidad: textoOpcional(40),
+  fechaNacimiento: v.nullish(fecha, null),
+  direccion: textoOpcional(200),
+  telefono: textoOpcional(30),
+  correo: v.nullish(v.pipe(v.string(), v.trim(), v.email("Correo inválido")), null),
   licenciaNumero: textoOpcional(30),
   licenciaCategoria: textoOpcional(4),
+  licenciaPais: textoOpcional(40),
   experienciaAnios: enteroOpcional,
   transportistaId: id,
 });
 
 export const TipoDocumento = v.object({
   nombre: texto(120),
-  aplicaA: v.picklist(["UNIDAD", "CHOFER", "TRANSPORTISTA"]),
+  aplicaA: v.picklist(["UNIDAD", "CHOFER", "TRANSPORTISTA", "CLIENTE"]),
   obligatorio: v.boolean(),
   soloInternacional: v.boolean(),
   conVencimiento: v.boolean(),
@@ -187,7 +209,13 @@ export const Cotizacion = v.object({
 
 export const DecisionValorManual = v.object({ aprobado: v.boolean(), nota: textoOpcional(500) });
 
-export const Asignacion = v.object({ unidadId: id, choferId: id });
+export const Asignacion = v.object({ unidadId: id, choferId: id, auxiliarId: v.nullish(id, null) });
+
+export const DocumentoCliente = v.object({
+  tipoDocumentoId: id,
+  numero: textoOpcional(60),
+  vence: v.nullish(fecha, null),
+});
 
 // ---------- Consultas ----------
 

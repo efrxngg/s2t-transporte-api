@@ -1,7 +1,6 @@
 import { AprobacionService } from "../../../Contexts/Expedientes/Aprobacion/application/AprobacionService";
 import { ClientesService } from "../../../Contexts/Expedientes/Clientes/application/ClientesService";
 import { CotizacionesService } from "../../../Contexts/Expedientes/Cotizaciones/application/CotizacionesService";
-import type { AlmacenAdjuntos } from "../../../Contexts/Expedientes/Shared/infrastructure/AlmacenAdjuntos";
 import { ExpedientesService } from "../../../Contexts/Expedientes/Solicitudes/application/ExpedientesService";
 import { TableroService } from "../../../Contexts/Expedientes/Tablero/application/TableroService";
 import { VerificacionService } from "../../../Contexts/Expedientes/Verificacion/application/VerificacionService";
@@ -11,6 +10,7 @@ import { RutasService } from "../../../Contexts/Parametros/Rutas/application/Rut
 import { ParametrosFacade } from "../../../Contexts/Parametros/Shared/application/ParametrosFacade";
 import { TarifasService } from "../../../Contexts/Parametros/Tarifas/application/TarifasService";
 import { Auditoria } from "../../../Contexts/Shared/application/Auditoria";
+import type { AlmacenAdjuntos } from "../../../Contexts/Shared/infrastructure/AlmacenAdjuntos";
 import type { Db } from "../../../Contexts/Shared/infrastructure/persistence/db";
 
 export function crearContenedor(db: Db, almacen: AlmacenAdjuntos) {
@@ -19,10 +19,10 @@ export function crearContenedor(db: Db, almacen: AlmacenAdjuntos) {
   const accesos = new AccesosService(db, auditoria);
   const rutas = new RutasService(db, auditoria);
   const tarifas = new TarifasService(db, auditoria);
-  const flota = new FlotaService(db, auditoria);
+  const flota = new FlotaService(db, auditoria, almacen);
   const parametros = new ParametrosFacade(rutas, tarifas, flota, accesos);
 
-  const clientes = new ClientesService(db, auditoria);
+  const clientes = new ClientesService(db, auditoria, parametros, almacen);
   const expedientes = new ExpedientesService(db, auditoria, clientes, parametros, almacen);
   const cotizaciones = new CotizacionesService(db, auditoria, expedientes, parametros, async (actor) => {
     if (!actor.rol) return new Set();
@@ -30,7 +30,7 @@ export function crearContenedor(db: Db, almacen: AlmacenAdjuntos) {
   });
   const verificacion = new VerificacionService(db, auditoria, expedientes, parametros);
   const aprobacion = new AprobacionService(db, auditoria, expedientes, verificacion);
-  const tablero = new TableroService(db, parametros);
+  const tablero = new TableroService(db, parametros, clientes);
 
   return {
     auditoria,

@@ -1428,10 +1428,94 @@ paths:
                       maxLength: 80
                     - type: "null"
                   default: null
+                modelo:
+                  anyOf:
+                    - type: string
+                      maxLength: 80
+                    - type: "null"
+                  default: null
                 anio:
                   anyOf:
                     - type: string
+                      maxLength: 4
+                    - type: "null"
+                  default: null
+                color:
+                  anyOf:
+                    - type: string
+                      maxLength: 40
+                    - type: "null"
+                  default: null
+                vin:
+                  anyOf:
+                    - type: string
                       maxLength: 30
+                    - type: "null"
+                  default: null
+                paisMatricula:
+                  anyOf:
+                    - type: string
+                      maxLength: 40
+                    - type: "null"
+                  default: null
+                remolqueMarca:
+                  anyOf:
+                    - type: string
+                      maxLength: 80
+                    - type: "null"
+                  default: null
+                remolqueTipo:
+                  anyOf:
+                    - type: string
+                      maxLength: 80
+                    - type: "null"
+                  default: null
+                remolqueAnio:
+                  anyOf:
+                    - type: string
+                      maxLength: 4
+                    - type: "null"
+                  default: null
+                remolquePais:
+                  anyOf:
+                    - type: string
+                      maxLength: 40
+                    - type: "null"
+                  default: null
+                remolqueHabilitacion:
+                  anyOf:
+                    - type: string
+                      maxLength: 40
+                    - type: "null"
+                  default: null
+                contenedorNumero:
+                  anyOf:
+                    - type: string
+                      maxLength: 20
+                    - type: "null"
+                  default: null
+                contenedorTipo:
+                  anyOf:
+                    - type: string
+                      maxLength: 40
+                    - type: "null"
+                  default: null
+                contenedorTaraKg:
+                  anyOf:
+                    - type: string
+                      pattern: ^(\d+(\.\d{1,4})?)?$
+                    - type: "null"
+                  default: null
+                contenedorCapacidad:
+                  anyOf:
+                    - type: string
+                      maxLength: 40
+                    - type: "null"
+                  default: null
+                contenedorSello:
+                  anyOf:
+                    - type: string
+                      maxLength: 40
                     - type: "null"
                   default: null
                 tipoVehiculoId:
@@ -1525,10 +1609,94 @@ paths:
                       maxLength: 80
                     - type: "null"
                   default: null
+                modelo:
+                  anyOf:
+                    - type: string
+                      maxLength: 80
+                    - type: "null"
+                  default: null
                 anio:
                   anyOf:
                     - type: string
+                      maxLength: 4
+                    - type: "null"
+                  default: null
+                color:
+                  anyOf:
+                    - type: string
+                      maxLength: 40
+                    - type: "null"
+                  default: null
+                vin:
+                  anyOf:
+                    - type: string
                       maxLength: 30
+                    - type: "null"
+                  default: null
+                paisMatricula:
+                  anyOf:
+                    - type: string
+                      maxLength: 40
+                    - type: "null"
+                  default: null
+                remolqueMarca:
+                  anyOf:
+                    - type: string
+                      maxLength: 80
+                    - type: "null"
+                  default: null
+                remolqueTipo:
+                  anyOf:
+                    - type: string
+                      maxLength: 80
+                    - type: "null"
+                  default: null
+                remolqueAnio:
+                  anyOf:
+                    - type: string
+                      maxLength: 4
+                    - type: "null"
+                  default: null
+                remolquePais:
+                  anyOf:
+                    - type: string
+                      maxLength: 40
+                    - type: "null"
+                  default: null
+                remolqueHabilitacion:
+                  anyOf:
+                    - type: string
+                      maxLength: 40
+                    - type: "null"
+                  default: null
+                contenedorNumero:
+                  anyOf:
+                    - type: string
+                      maxLength: 20
+                    - type: "null"
+                  default: null
+                contenedorTipo:
+                  anyOf:
+                    - type: string
+                      maxLength: 40
+                    - type: "null"
+                  default: null
+                contenedorTaraKg:
+                  anyOf:
+                    - type: string
+                      pattern: ^(\d+(\.\d{1,4})?)?$
+                    - type: "null"
+                  default: null
+                contenedorCapacidad:
+                  anyOf:
+                    - type: string
+                      maxLength: 40
+                    - type: "null"
+                  default: null
+                contenedorSello:
+                  anyOf:
+                    - type: string
+                      maxLength: 40
                     - type: "null"
                   default: null
                 tipoVehiculoId:
@@ -1627,6 +1795,13 @@ paths:
                   type: string
                   minLength: 1
                   maxLength: 160
+                tipoDocumento:
+                  enum: &a6
+                    - CEDULA
+                    - PASAPORTE
+                    - OTRO
+                  type: string
+                  default: CEDULA
                 documento:
                   type: string
                   minLength: 1
@@ -1635,6 +1810,30 @@ paths:
                   anyOf:
                     - type: string
                       maxLength: 40
+                    - type: "null"
+                  default: null
+                fechaNacimiento:
+                  anyOf:
+                    - type: string
+                      format: date
+                    - type: "null"
+                  default: null
+                direccion:
+                  anyOf:
+                    - type: string
+                      maxLength: 200
+                    - type: "null"
+                  default: null
+                telefono:
+                  anyOf:
+                    - type: string
+                      maxLength: 30
+                    - type: "null"
+                  default: null
+                correo:
+                  anyOf:
+                    - type: string
+                      format: email
                     - type: "null"
                   default: null
                 licenciaNumero:
@@ -1647,6 +1846,12 @@ paths:
                   anyOf:
                     - type: string
                       maxLength: 4
+                    - type: "null"
+                  default: null
+                licenciaPais:
+                  anyOf:
+                    - type: string
+                      maxLength: 40
                     - type: "null"
                   default: null
                 experienciaAnios:
@@ -1703,6 +1908,10 @@ paths:
                   type: string
                   minLength: 1
                   maxLength: 160
+                tipoDocumento:
+                  enum: *a6
+                  type: string
+                  default: CEDULA
                 documento:
                   type: string
                   minLength: 1
@@ -1711,6 +1920,30 @@ paths:
                   anyOf:
                     - type: string
                       maxLength: 40
+                    - type: "null"
+                  default: null
+                fechaNacimiento:
+                  anyOf:
+                    - type: string
+                      format: date
+                    - type: "null"
+                  default: null
+                direccion:
+                  anyOf:
+                    - type: string
+                      maxLength: 200
+                    - type: "null"
+                  default: null
+                telefono:
+                  anyOf:
+                    - type: string
+                      maxLength: 30
+                    - type: "null"
+                  default: null
+                correo:
+                  anyOf:
+                    - type: string
+                      format: email
                     - type: "null"
                   default: null
                 licenciaNumero:
@@ -1723,6 +1956,12 @@ paths:
                   anyOf:
                     - type: string
                       maxLength: 4
+                    - type: "null"
+                  default: null
+                licenciaPais:
+                  anyOf:
+                    - type: string
+                      maxLength: 40
                     - type: "null"
                   default: null
                 experienciaAnios:
@@ -1895,6 +2134,187 @@ paths:
                   default: null
               required:
                 - tipoDocumentoId
+  /documentos/{id}/archivo:
+    post:
+      tags:
+        - Flota
+      summary: Subir el archivo del documento (PDF o imagen)
+      operationId: postDocumentosIdArchivo
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - archivo
+              properties:
+                archivo:
+                  type: string
+                  format: binary
+    get:
+      tags:
+        - Flota
+      summary: Descargar el archivo del documento
+      operationId: getDocumentosIdArchivo
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+      responses:
+        "200":
+          description: Archivo
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+  /unidades/{id}/fotos:
+    get:
+      tags:
+        - Flota
+      summary: Fotos de la unidad
+      operationId: getUnidadesIdFotos
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+    post:
+      tags:
+        - Flota
+      summary: Subir una foto de la unidad (JPG o PNG)
+      operationId: postUnidadesIdFotos
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - archivo
+              properties:
+                archivo:
+                  type: string
+                  format: binary
+  /unidades/{id}/fotos/{fotoId}:
+    get:
+      tags:
+        - Flota
+      summary: Descargar una foto de la unidad
+      operationId: getUnidadesIdFotosFotoId
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: fotoId
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+      responses:
+        "200":
+          description: Archivo
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
   /documentos/por-vencer:
     get:
       tags:
@@ -1981,10 +2401,11 @@ paths:
                   minLength: 1
                   maxLength: 120
                 aplicaA:
-                  enum: &a6
+                  enum: &a7
                     - UNIDAD
                     - CHOFER
                     - TRANSPORTISTA
+                    - CLIENTE
                   type: string
                 obligatorio:
                   type: boolean
@@ -2044,7 +2465,7 @@ paths:
                   minLength: 1
                   maxLength: 120
                 aplicaA:
-                  enum: *a6
+                  enum: *a7
                   type: string
                 obligatorio:
                   type: boolean
@@ -2145,7 +2566,7 @@ paths:
                   items:
                     type: integer
                     minimum: 1
-                  default: &a7 []
+                  default: &a8 []
                 auxiliarDesdeHoras:
                   anyOf:
                     - type: integer
@@ -2218,7 +2639,7 @@ paths:
                   items:
                     type: integer
                     minimum: 1
-                  default: *a7
+                  default: *a8
                 auxiliarDesdeHoras:
                   anyOf:
                     - type: integer
@@ -2552,10 +2973,336 @@ paths:
   /clientes:
     get:
       tags:
-        - Expedientes
-      summary: Buscar clientes por razón social o identificación
+        - Clientes
+      summary: Buscar clientes (q, estado) con el resumen de sus documentos
       operationId: getClientes
       parameters:
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+    post:
+      tags:
+        - Clientes
+      summary: Registrar cliente como prospecto
+      operationId: postClientes
+      parameters:
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+      responses:
+        "201":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                razonSocial:
+                  type: string
+                  minLength: 1
+                  maxLength: 160
+                identificacion:
+                  type: string
+                  minLength: 1
+                  maxLength: 20
+                direccion:
+                  anyOf:
+                    - type: string
+                      maxLength: 200
+                    - type: "null"
+                  default: null
+                contacto:
+                  type: string
+                  minLength: 1
+                  maxLength: 120
+                telefono:
+                  type: string
+                  minLength: 1
+                  maxLength: 30
+                correo:
+                  type: string
+                  format: email
+              required:
+                - razonSocial
+                - identificacion
+                - contacto
+                - telefono
+                - correo
+  /clientes/{id}:
+    get:
+      tags:
+        - Clientes
+      summary: Ficha del cliente con sus documentos
+      operationId: getClientesId
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+    put:
+      tags:
+        - Clientes
+      summary: Editar datos del cliente
+      operationId: putClientesId
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                razonSocial:
+                  type: string
+                  minLength: 1
+                  maxLength: 160
+                identificacion:
+                  type: string
+                  minLength: 1
+                  maxLength: 20
+                direccion:
+                  anyOf:
+                    - type: string
+                      maxLength: 200
+                    - type: "null"
+                  default: null
+                contacto:
+                  type: string
+                  minLength: 1
+                  maxLength: 120
+                telefono:
+                  type: string
+                  minLength: 1
+                  maxLength: 30
+                correo:
+                  type: string
+                  format: email
+              required:
+                - razonSocial
+                - identificacion
+                - contacto
+                - telefono
+                - correo
+  /clientes/{id}/documentos:
+    put:
+      tags:
+        - Clientes
+      summary: Registrar número y vencimiento de un documento
+      operationId: putClientesIdDocumentos
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                tipoDocumentoId:
+                  type: integer
+                  minimum: 1
+                numero:
+                  anyOf:
+                    - type: string
+                      maxLength: 60
+                    - type: "null"
+                  default: null
+                vence:
+                  anyOf:
+                    - type: string
+                      format: date
+                    - type: "null"
+                  default: null
+              required:
+                - tipoDocumentoId
+  /clientes/{id}/documentos/{tipoDocumentoId}/archivo:
+    post:
+      tags:
+        - Clientes
+      summary: Subir el archivo del documento (PDF o imagen)
+      operationId: postClientesIdDocumentosTipoDocumentoIdArchivo
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: tipoDocumentoId
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - archivo
+              properties:
+                archivo:
+                  type: string
+                  format: binary
+    get:
+      tags:
+        - Clientes
+      summary: Descargar el archivo del documento
+      operationId: getClientesIdDocumentosTipoDocumentoIdArchivo
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: tipoDocumentoId
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+      responses:
+        "200":
+          description: Archivo
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+  /clientes/{id}/registro:
+    post:
+      tags:
+        - Clientes
+      summary: Pasar el prospecto a Registrado con sus documentos completos
+      operationId: postClientesIdRegistro
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
         - $ref: "#/components/parameters/XUser"
         - $ref: "#/components/parameters/XRole"
       responses:
@@ -2654,7 +3401,7 @@ paths:
                       required:
                         - nuevo
                 canal:
-                  enum: &a8
+                  enum: &a9
                     - CORREO
                     - TELEFONO
                     - WHATSAPP
@@ -2877,7 +3624,7 @@ paths:
                       required:
                         - nuevo
                 canal:
-                  enum: *a8
+                  enum: *a9
                   type: string
                 servicio:
                   enum: *a2
@@ -3089,7 +3836,7 @@ paths:
                           type: array
                           items:
                             type: string
-                          default: &a9 []
+                          default: &a10 []
                         servicio:
                           enum: *a2
                           type: string
@@ -3139,7 +3886,7 @@ paths:
                       - descripcion
                       - cantidad
                       - valorUnitario
-                  default: &a10 []
+                  default: &a11 []
                 vigenciaDias:
                   anyOf:
                     - type: integer
@@ -3219,7 +3966,7 @@ paths:
                           type: array
                           items:
                             type: string
-                          default: *a9
+                          default: *a10
                         servicio:
                           enum: *a2
                           type: string
@@ -3269,7 +4016,7 @@ paths:
                       - descripcion
                       - cantidad
                       - valorUnitario
-                  default: *a10
+                  default: *a11
                 vigenciaDias:
                   anyOf:
                     - type: integer
@@ -3482,6 +4229,12 @@ paths:
                 choferId:
                   type: integer
                   minimum: 1
+                auxiliarId:
+                  anyOf:
+                    - type: integer
+                      minimum: 1
+                    - type: "null"
+                  default: null
               required:
                 - unidadId
                 - choferId

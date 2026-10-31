@@ -1,7 +1,7 @@
 import type { Hono } from "hono";
 import type { Contenedor } from "../container";
 import { documentador } from "../controllers/contrato";
-import { type Env, idParam } from "../controllers/http";
+import { archivoDeFormulario, descarga, type Env, idParam } from "../controllers/http";
 import * as S from "../schemas";
 
 export function rutasDeAccesos(app: Hono<Env>, k: Contenedor) {
@@ -187,6 +187,39 @@ export function rutasDeParametros(app: Hono<Env>, k: Contenedor) {
   );
   app.put("/documentos", f.json("put", "/documentos", "Registrar o renovar un documento", S.Documento), async (c) =>
     c.json(await k.flota.guardarDocumento(c.get("actor"), c.req.valid("json"))),
+  );
+  app.post(
+    "/documentos/:id/archivo",
+    f.op("post", "/documentos/:id/archivo", "Subir el archivo del documento (PDF o imagen)", {
+      multipart: { archivo: "archivo" },
+    }),
+    async (c) => {
+      const { archivo } = await archivoDeFormulario(c);
+      return c.json(await k.flota.subirArchivoDocumento(c.get("actor"), idParam(c), archivo));
+    },
+  );
+  app.get(
+    "/documentos/:id/archivo",
+    f.op("get", "/documentos/:id/archivo", "Descargar el archivo del documento", { binaria: true }),
+    async (c) => descarga(c, await k.flota.descargarArchivoDocumento(idParam(c))),
+  );
+  app.get("/unidades/:id/fotos", f.op("get", "/unidades/:id/fotos", "Fotos de la unidad"), async (c) =>
+    c.json(await k.flota.fotosDe(idParam(c))),
+  );
+  app.post(
+    "/unidades/:id/fotos",
+    f.op("post", "/unidades/:id/fotos", "Subir una foto de la unidad (JPG o PNG)", {
+      multipart: { archivo: "archivo" },
+    }),
+    async (c) => {
+      const { archivo } = await archivoDeFormulario(c);
+      return c.json(await k.flota.subirFoto(c.get("actor"), idParam(c), archivo), 201);
+    },
+  );
+  app.get(
+    "/unidades/:id/fotos/:fotoId",
+    f.op("get", "/unidades/:id/fotos/:fotoId", "Descargar una foto de la unidad", { binaria: true }),
+    async (c) => descarga(c, await k.flota.descargarFoto(idParam(c), idParam(c, "fotoId"))),
   );
   app.get(
     "/documentos/por-vencer",
