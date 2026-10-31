@@ -2,6 +2,21 @@
 
 Formato de [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones con [SemVer](https://semver.org/lang/es/).
 
+## [0.2.0] - 2026-10-31
+
+### Añadido
+
+- PRD v1.1: requisitos R27–R31 a partir de los formatos de la empresa.
+- Registro completo del conductor (tipo de documento, fecha de nacimiento, dirección, teléfono, correo y país emisor de la licencia) y conductor auxiliar en la asignación, obligatorio cuando el tránsito supera las horas de la regla (R28).
+- Registro completo de la unidad: tracto (modelo, color, VIN, país de matrícula), remolque (marca, tipo, año, país, habilitación) y contenedor (R29).
+- Clientes: ficha, alta como prospecto, edición, 9 documentos con vencimiento y archivo, y paso a Registrado solo con los documentos completos; sus documentos por vencer llegan al tablero (R30).
+- Archivo PDF o imagen en cada documento de unidad, chofer, transportista o cliente, y fotos de la unidad (R31).
+- Nombre y cargo de los usuarios en el detalle del expediente, para el «Elaborado por» de la cotización.
+
+### Cambiado
+
+- El almacén de archivos y su validación pasan al núcleo compartido.
+
 ## [0.1.1] - 2026-10-30
 
 ### Corregido
