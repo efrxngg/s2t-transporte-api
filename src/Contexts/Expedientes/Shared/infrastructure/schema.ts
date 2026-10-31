@@ -1,0 +1,145 @@
+import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+
+// Tablas del módulo de expedientes. Los ids de rutas, unidades, choferes y usuarios
+// apuntan al módulo de parámetros sin llave foránea: cada módulo es dueño de sus tablas.
+
+export const secuencias = sqliteTable("exp_secuencias", {
+  clave: text("clave").primaryKey(),
+  ultimo: integer("ultimo").notNull(),
+});
+
+export const clientes = sqliteTable("exp_clientes", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  razonSocial: text("razon_social").notNull(),
+  identificacion: text("identificacion").notNull().unique(),
+  direccion: text("direccion"),
+  contacto: text("contacto"),
+  telefono: text("telefono"),
+  correo: text("correo"),
+  estado: text("estado", { enum: ["PROSPECTO", "REGISTRADO"] }).notNull(),
+  creadoPor: integer("creado_por"),
+  creadoEn: text("creado_en").notNull(),
+});
+
+export const expedientes = sqliteTable(
+  "exp_expedientes",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    numero: text("numero").notNull().unique(),
+    estado: text("estado", { enum: ["SOLICITADO", "COTIZADO", "APROBADO", "RECHAZADO"] }).notNull(),
+    abiertoEn: text("abierto_en").notNull(),
+    creadoPor: integer("creado_por").notNull(),
+    motivoRechazo: text("motivo_rechazo"),
+    decididoPor: integer("decidido_por"),
+    decididoEn: text("decidido_en"),
+    actualizadoEn: text("actualizado_en").notNull(),
+  },
+  (t) => [index("exp_expedientes_estado").on(t.estado), index("exp_expedientes_creador").on(t.creadoPor)],
+);
+
+export const solicitudes = sqliteTable("exp_solicitudes", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  expedienteId: integer("expediente_id").notNull().unique(),
+  clienteId: integer("cliente_id").notNull(),
+  canal: text("canal", { enum: ["CORREO", "TELEFONO", "WHATSAPP", "PORTAL"] }).notNull(),
+  servicio: text("servicio", { enum: ["NACIONAL", "INTERNACIONAL"] }).notNull(),
+  origen: text("origen").notNull(),
+  destino: text("destino").notNull(),
+  exportador: text("exportador"),
+  direccionCargue: text("direccion_cargue"),
+  fechaCargue: text("fecha_cargue").notNull(),
+  tipoCarga: text("tipo_carga").notNull(),
+  claseCarga: text("clase_carga").notNull(),
+  pesoKg: text("peso_kg").notNull(),
+  volumenM3: text("volumen_m3").notNull(),
+  bultos: text("bultos"),
+  valorMercancia: text("valor_mercancia"),
+  requiereCustodia: integer("requiere_custodia", { mode: "boolean" }).notNull().default(false),
+  condiciones: text("condiciones"),
+  actualizadoPor: integer("actualizado_por"),
+  actualizadoEn: text("actualizado_en").notNull(),
+});
+
+export const adjuntos = sqliteTable(
+  "exp_adjuntos",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    expedienteId: integer("expediente_id").notNull(),
+    tipo: text("tipo", { enum: ["SOLICITUD", "ACEPTACION"] }).notNull(),
+    nombreArchivo: text("nombre_archivo").notNull(),
+    mime: text("mime").notNull(),
+    tamano: integer("tamano").notNull(),
+    clave: text("clave").notNull(),
+    subidoPor: integer("subido_por").notNull(),
+    subidoEn: text("subido_en").notNull(),
+  },
+  (t) => [index("exp_adjuntos_expediente").on(t.expedienteId)],
+);
+
+export type RutaCotizada = {
+  rutaId: number | null;
+  nombre: string;
+  tramos: string[];
+  servicio: "NACIONAL" | "INTERNACIONAL";
+  frontera: string | null;
+  distanciaKm: number | null;
+  especial: boolean;
+};
+
+export const cotizaciones = sqliteTable("exp_cotizaciones", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  expedienteId: integer("expediente_id").notNull().unique(),
+  numero: text("numero").notNull().unique(),
+  estado: text("estado", { enum: ["BORRADOR", "ENVIADA", "ACEPTADA"] }).notNull(),
+  // Copia de la ruta y la tarifa con que se cotizó: un cambio de parámetros no la altera.
+  ruta: text("ruta", { mode: "json" }).$type<RutaCotizada>().notNull(),
+  tipoVehiculoId: integer("tipo_vehiculo_id").notNull(),
+  tipoVehiculoNombre: text("tipo_vehiculo_nombre").notNull(),
+  tarifaId: integer("tarifa_id"),
+  valorPropuesto: text("valor_propuesto"),
+  valorAjustado: text("valor_ajustado"),
+  valorManual: integer("valor_manual", { mode: "boolean" }).notNull().default(false),
+  aprobacionManual: text("aprobacion_manual", { enum: ["PENDIENTE", "APROBADO", "RECHAZADO"] }),
+  aprobacionManualPor: integer("aprobacion_manual_por"),
+  aprobacionManualEn: text("aprobacion_manual_en"),
+  aprobacionManualNota: text("aprobacion_manual_nota"),
+  ivaPorcentaje: text("iva_porcentaje"),
+  subtotal: text("subtotal"),
+  iva: text("iva"),
+  total: text("total"),
+  vigenciaDias: integer("vigencia_dias"),
+  formaPago: text("forma_pago"),
+  transitoDias: integer("transito_dias"),
+  creadoPor: integer("creado_por").notNull(),
+  creadoEn: text("creado_en").notNull(),
+  actualizadoEn: text("actualizado_en").notNull(),
+  enviadaPor: integer("enviada_por"),
+  enviadaEn: text("enviada_en"),
+  aceptadaPor: integer("aceptada_por"),
+  aceptadaEn: text("aceptada_en"),
+});
+
+export const cotizacionLineas = sqliteTable("exp_cotizacion_lineas", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  cotizacionId: integer("cotizacion_id").notNull(),
+  descripcion: text("descripcion").notNull(),
+  cantidad: text("cantidad").notNull(),
+  valorUnitario: text("valor_unitario").notNull(),
+  total: text("total").notNull(),
+  orden: integer("orden").notNull(),
+});
+
+export type ResultadoVerificacion = "CUMPLE" | "POR_CONFIRMAR" | "NO_CUMPLE";
+
+export const asignaciones = sqliteTable("exp_asignaciones", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  expedienteId: integer("expediente_id").notNull().unique(),
+  unidadId: integer("unidad_id").notNull(),
+  choferId: integer("chofer_id").notNull(),
+  resultadoUnidad: text("resultado_unidad").$type<ResultadoVerificacion>().notNull(),
+  resultadoChofer: text("resultado_chofer").$type<ResultadoVerificacion>().notNull(),
+  // Lo que vio quien verificó: unidad, chofer y cada regla evaluada.
+  detalle: text("detalle", { mode: "json" }).notNull(),
+  verificadoPor: integer("verificado_por").notNull(),
+  verificadoEn: text("verificado_en").notNull(),
+});

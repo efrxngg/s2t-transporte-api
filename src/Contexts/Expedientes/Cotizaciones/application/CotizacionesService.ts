@@ -1,0 +1,368 @@
+import { eq } from "drizzle-orm";
+import type { ParametrosFacade } from "../../../Parametros/Shared/application/ParametrosFacade";
+import type { Auditoria } from "../../../Shared/application/Auditoria";
+import type { Actor } from "../../../Shared/domain/Actor";
+import { dec, esNumeroPositivo, usd } from "../../../Shared/domain/Dinero";
+import { NoEncontrado, Prohibido, ReglaIncumplida } from "../../../Shared/domain/errors";
+import { ahora, anio, hoy } from "../../../Shared/domain/Fecha";
+import type { Db } from "../../../Shared/infrastructure/persistence/db";
+import { numeroCotizacion } from "../../Shared/infrastructure/Numeracion";
+import {
+  cotizaciones,
+  cotizacionLineas,
+  expedientes,
+  type RutaCotizada,
+  solicitudes,
+} from "../../Shared/infrastructure/schema";
+import type { ExpedientesService } from "../../Solicitudes/application/ExpedientesService";
+import { calcularCotizacion, type LineaCotizacion } from "../domain/CalculoCotizacion";
+
+export type RutaEspecial = {
+  origen: string;
+  destino: string;
+  tramos: string[];
+  servicio: "NACIONAL" | "INTERNACIONAL";
+  frontera: string | null;
+  distanciaKm: number | null;
+};
+
+export type DatosCotizacion = {
+  rutaId: number | null;
+  rutaEspecial: RutaEspecial | null;
+  tipoVehiculoId: number;
+  valorAjustado: string | null;
+  lineas: LineaCotizacion[];
+  vigenciaDias: number | null;
+  formaPago: string | null;
+  transitoDias: number | null;
+};
+
+/** Permisos del rol con que entró el usuario; los resuelve el módulo de accesos. */
+export type PermisosDe = (actor: Actor) => Promise<Set<string>>;
+
+export class CotizacionesService {
+  constructor(
+    private readonly db: Db,
+    private readonly auditoria: Auditoria,
+    private readonly expedientes: ExpedientesService,
+    private readonly parametros: ParametrosFacade,
+    private readonly permisosDe: PermisosDe,
+  ) {}
+
+  /**
+   * Arma la cotización sin guardarla: la cotización hereda la solicitud, toma la tarifa
+   * de la tabla ruta × tipo de vehículo y el IVA del tipo de servicio.
+   */
+  async calcular(actor: Actor, expedienteId: number, datos: DatosCotizacion) {
+    const exp = await this.expedientes.expediente(expedienteId);
+    const [solicitud] = await this.db.select().from(solicitudes).where(eq(solicitudes.expedienteId, expedienteId));
+    if (!solicitud) throw new NoEncontrado("Solicitud", expedienteId);
+    const [actual] = await this.db.select().from(cotizaciones).where(eq(cotizaciones.expedienteId, expedienteId));
+
+    if ((datos.rutaId == null) === (datos.rutaEspecial == null)) {
+      throw new ReglaIncumplida("Elija una ruta autorizada o describa una ruta especial", "RUTA_OBLIGATORIA");
+    }
+
+    const ruta = await this.resolverRuta(datos, actual?.ruta ?? null);
+    if (ruta.servicio !== solicitud.servicio) {
+      throw new ReglaIncumplida(
+        `La solicitud es de servicio ${solicitud.servicio.toLowerCase()} y la ruta es ${ruta.servicio.toLowerCase()}`,
+        "SERVICIO_DISTINTO",
+      );
+    }
+    const tipo = await this.parametros.tipoVehiculo(datos.tipoVehiculoId);
+    const mismaCombinacion =
+      actual?.ruta.rutaId === ruta.rutaId && actual?.tipoVehiculoId === tipo.id && !ruta.especial;
+    if (!tipo.activo && !mismaCombinacion)
+      throw new ReglaIncumplida(`El tipo ${tipo.nombre} está inactivo`, "TIPO_INACTIVO");
+
+    // Cada cotización guarda una copia de la tarifa: un cambio posterior solo afecta a las nuevas.
+    let tarifaId: number | null = null;
+    let valorPropuesto: string | null = null;
+    if (mismaCombinacion && actual) {
+      tarifaId = actual.tarifaId;
+      valorPropuesto = actual.valorPropuesto;
+    } else if (ruta.rutaId != null) {
+      const tarifa = await this.parametros.tarifaVigente(ruta.rutaId, tipo.id, hoy());
+      tarifaId = tarifa?.id ?? null;
+      valorPropuesto = tarifa?.valor ?? null;
+    }
+    const valorManual = valorPropuesto == null;
+
+    let valorAjustado: string | null = null;
+    if (datos.valorAjustado != null && datos.valorAjustado !== "") {
+      if (!esNumeroPositivo(datos.valorAjustado)) {
+        throw new ReglaIncumplida("El valor del flete debe ser mayor que cero", "VALOR_INVALIDO");
+      }
+      valorAjustado = usd(dec(datos.valorAjustado));
+      if (!valorManual && valorAjustado !== valorPropuesto) {
+        const permisos = await this.permisosDe(actor);
+        if (!permisos.has("cotizacion.ajustar")) {
+          throw new Prohibido("Ajustar el valor propuesto requiere el permiso cotizacion.ajustar", "SIN_PERMISO");
+        }
+      }
+      if (!valorManual && valorAjustado === valorPropuesto) valorAjustado = null;
+    }
+
+    const ivaPorcentaje =
+      actual && actual.ruta.servicio === ruta.servicio && actual.ivaPorcentaje != null
+        ? actual.ivaPorcentaje
+        : await this.parametros.ivaVigente(ruta.servicio);
+
+    const calculo = calcularCotizacion({ valorPropuesto, valorAjustado, lineas: datos.lineas, ivaPorcentaje });
+    const requiereAprobacion = valorManual || ruta.especial;
+
+    const faltantes: string[] = [];
+    if (calculo.flete == null) faltantes.push("Sin tarifa vigente: ingrese el valor manual del flete");
+    if (ivaPorcentaje == null) faltantes.push(`El IVA del servicio ${ruta.servicio.toLowerCase()} no está definido`);
+
+    return {
+      expediente: { id: exp.id, numero: exp.numero, estado: exp.estado },
+      ruta,
+      tipoVehiculo: { id: tipo.id, nombre: tipo.nombre, carroceria: tipo.carroceria },
+      tarifaId,
+      valorPropuesto,
+      valorAjustado,
+      valorManual,
+      requiereAprobacion,
+      calculo,
+      transitoDias: datos.transitoDias ?? (ruta.rutaId ? (await this.parametros.ruta(ruta.rutaId)).transitoDias : null),
+      faltantes,
+    };
+  }
+
+  async guardar(actor: Actor, expedienteId: number, datos: DatosCotizacion) {
+    const exp = await this.expedientes.expediente(expedienteId);
+    if (exp.estado !== "SOLICITADO") {
+      throw new ReglaIncumplida(
+        "La cotización solo se edita mientras el expediente está Solicitado",
+        "ESTADO_INVALIDO",
+      );
+    }
+    const [actual] = await this.db.select().from(cotizaciones).where(eq(cotizaciones.expedienteId, expedienteId));
+    if (actual && actual.estado !== "BORRADOR") {
+      throw new ReglaIncumplida("La cotización ya se envió al cliente", "ESTADO_INVALIDO");
+    }
+    const r = await this.calcular(actor, expedienteId, datos);
+
+    let aprobacionManual: "PENDIENTE" | "APROBADO" | "RECHAZADO" | null = null;
+    if (r.requiereAprobacion) {
+      const mismoValor =
+        actual?.aprobacionManual === "APROBADO" &&
+        actual.valorAjustado === r.valorAjustado &&
+        JSON.stringify(actual.ruta) === JSON.stringify(r.ruta) &&
+        actual.tipoVehiculoId === r.tipoVehiculo.id;
+      aprobacionManual = mismoValor ? "APROBADO" : "PENDIENTE";
+    }
+
+    const momento = ahora();
+    const valores = {
+      ruta: r.ruta,
+      tipoVehiculoId: r.tipoVehiculo.id,
+      tipoVehiculoNombre: r.tipoVehiculo.nombre,
+      tarifaId: r.tarifaId,
+      valorPropuesto: r.valorPropuesto,
+      valorAjustado: r.valorAjustado,
+      valorManual: r.valorManual,
+      aprobacionManual,
+      ...(aprobacionManual === "APROBADO"
+        ? {}
+        : { aprobacionManualPor: null, aprobacionManualEn: null, aprobacionManualNota: null }),
+      ivaPorcentaje: r.calculo.ivaPorcentaje,
+      subtotal: r.calculo.subtotal,
+      iva: r.calculo.iva,
+      total: r.calculo.total,
+      vigenciaDias: datos.vigenciaDias,
+      formaPago: datos.formaPago,
+      transitoDias: r.transitoDias,
+      actualizadoEn: momento,
+    };
+
+    await this.db.transaction(async (tx) => {
+      let cotizacionId: number;
+      if (actual) {
+        await tx.update(cotizaciones).set(valores).where(eq(cotizaciones.id, actual.id));
+        cotizacionId = actual.id;
+      } else {
+        const numero = await numeroCotizacion(tx, anio(hoy()));
+        const [nueva] = await tx
+          .insert(cotizaciones)
+          .values({
+            ...valores,
+            expedienteId,
+            numero,
+            estado: "BORRADOR",
+            creadoPor: actor.usuarioId,
+            creadoEn: momento,
+          })
+          .returning();
+        if (!nueva) throw new Error("No se creó la cotización");
+        cotizacionId = nueva.id;
+      }
+      await tx.delete(cotizacionLineas).where(eq(cotizacionLineas.cotizacionId, cotizacionId));
+      if (r.calculo.lineas.length) {
+        await tx
+          .insert(cotizacionLineas)
+          .values(r.calculo.lineas.map((l, i) => ({ ...l, cotizacionId, orden: i + 1 })));
+      }
+      await tx.update(expedientes).set({ actualizadoEn: momento }).where(eq(expedientes.id, expedienteId));
+      await this.auditoria.registrar(
+        tx,
+        actor,
+        actual ? "cotizacion.editar" : "cotizacion.crear",
+        "expediente",
+        expedienteId,
+        actual ?? null,
+        { ...valores, lineas: r.calculo.lineas },
+      );
+    });
+    return this.expedientes.detalle(expedienteId);
+  }
+
+  /** Gerencia aprueba o rechaza el valor manual o la ruta especial antes de enviar. */
+  async decidirValorManual(actor: Actor, expedienteId: number, aprobado: boolean, nota: string | null) {
+    const cot = await this.cotizacion(expedienteId);
+    if (cot.aprobacionManual !== "PENDIENTE") {
+      throw new ReglaIncumplida("La cotización no tiene un valor manual pendiente de aprobación", "ESTADO_INVALIDO");
+    }
+    if (!aprobado && !nota?.trim()) throw new ReglaIncumplida("El rechazo exige un motivo", "MOTIVO_OBLIGATORIO");
+    await this.db.transaction(async (tx) => {
+      await tx
+        .update(cotizaciones)
+        .set({
+          aprobacionManual: aprobado ? "APROBADO" : "RECHAZADO",
+          aprobacionManualPor: actor.usuarioId,
+          aprobacionManualEn: ahora(),
+          aprobacionManualNota: nota,
+        })
+        .where(eq(cotizaciones.id, cot.id));
+      await this.auditoria.registrar(
+        tx,
+        actor,
+        aprobado ? "cotizacion.valor_manual.aprobar" : "cotizacion.valor_manual.rechazar",
+        "expediente",
+        expedienteId,
+        { aprobacionManual: cot.aprobacionManual },
+        { valor: cot.valorAjustado, ruta: cot.ruta.nombre, nota },
+      );
+    });
+    return this.expedientes.detalle(expedienteId);
+  }
+
+  /** Enviar deja el expediente en Cotizado y marca la fecha de envío (métrica de tiempo de cotización). */
+  async enviar(actor: Actor, expedienteId: number) {
+    const cot = await this.cotizacion(expedienteId);
+    if (cot.estado !== "BORRADOR") throw new ReglaIncumplida("La cotización ya se envió", "ESTADO_INVALIDO");
+    if (cot.total == null) {
+      throw new ReglaIncumplida(
+        cot.ivaPorcentaje == null ? "El IVA de este servicio no está definido" : "Falta el valor del flete",
+        "COTIZACION_INCOMPLETA",
+      );
+    }
+    if (cot.aprobacionManual != null && cot.aprobacionManual !== "APROBADO") {
+      throw new ReglaIncumplida(
+        "El valor manual o la ruta especial necesitan la aprobación de Gerencia antes de enviar",
+        "APROBACION_PENDIENTE",
+      );
+    }
+    const momento = ahora();
+    await this.db.transaction(async (tx) => {
+      await tx
+        .update(cotizaciones)
+        .set({ estado: "ENVIADA", enviadaPor: actor.usuarioId, enviadaEn: momento, actualizadoEn: momento })
+        .where(eq(cotizaciones.id, cot.id));
+      await tx
+        .update(expedientes)
+        .set({ estado: "COTIZADO", actualizadoEn: momento })
+        .where(eq(expedientes.id, expedienteId));
+      await this.auditoria.registrar(
+        tx,
+        actor,
+        "cotizacion.enviar",
+        "expediente",
+        expedienteId,
+        { estado: "BORRADOR" },
+        {
+          estado: "ENVIADA",
+          numero: cot.numero,
+          total: cot.total,
+        },
+      );
+    });
+    return this.expedientes.detalle(expedienteId);
+  }
+
+  /** La aceptación del cliente se registra con su correo o firma adjunta. */
+  async registrarAceptacion(
+    actor: Actor,
+    expedienteId: number,
+    archivo: { nombre: string; mime: string; contenido: ArrayBuffer },
+  ) {
+    const cot = await this.cotizacion(expedienteId);
+    if (cot.estado !== "ENVIADA") {
+      throw new ReglaIncumplida("Solo se registra la aceptación de una cotización enviada", "ESTADO_INVALIDO");
+    }
+    const exp = await this.expedientes.expediente(expedienteId);
+    if (exp.estado !== "COTIZADO") throw new ReglaIncumplida("El expediente ya no está Cotizado", "ESTADO_INVALIDO");
+    const adjunto = await this.expedientes.adjuntar(actor, expedienteId, "ACEPTACION", archivo);
+    const momento = ahora();
+    await this.db.transaction(async (tx) => {
+      await tx
+        .update(cotizaciones)
+        .set({ estado: "ACEPTADA", aceptadaPor: actor.usuarioId, aceptadaEn: momento, actualizadoEn: momento })
+        .where(eq(cotizaciones.id, cot.id));
+      await tx.update(expedientes).set({ actualizadoEn: momento }).where(eq(expedientes.id, expedienteId));
+      await this.auditoria.registrar(
+        tx,
+        actor,
+        "cotizacion.aceptar",
+        "expediente",
+        expedienteId,
+        { estado: "ENVIADA" },
+        {
+          estado: "ACEPTADA",
+          adjuntoId: adjunto.id,
+        },
+      );
+    });
+    return this.expedientes.detalle(expedienteId);
+  }
+
+  private async cotizacion(expedienteId: number) {
+    const [cot] = await this.db.select().from(cotizaciones).where(eq(cotizaciones.expedienteId, expedienteId));
+    if (!cot) throw new NoEncontrado("Cotización del expediente", expedienteId);
+    return cot;
+  }
+
+  private async resolverRuta(datos: DatosCotizacion, anterior: RutaCotizada | null): Promise<RutaCotizada> {
+    if (datos.rutaEspecial) {
+      const e = datos.rutaEspecial;
+      const origen = e.origen.trim();
+      const destino = e.destino.trim();
+      if (!origen || !destino) throw new ReglaIncumplida("La ruta especial necesita origen y destino");
+      return {
+        rutaId: null,
+        nombre: `${origen} → ${destino}`,
+        tramos: [origen, ...e.tramos.map((t) => t.trim()).filter((t) => t && t !== origen && t !== destino), destino],
+        servicio: e.servicio,
+        frontera: e.servicio === "INTERNACIONAL" ? (e.frontera?.trim() ?? null) : null,
+        distanciaKm: e.distanciaKm,
+        especial: true,
+      };
+    }
+    const ruta = await this.parametros.ruta(datos.rutaId as number);
+    // Una ruta inactiva sigue visible en la cotización que ya la tenía, pero no se elige de nuevo.
+    if (!ruta.activo && anterior?.rutaId !== ruta.id) {
+      throw new ReglaIncumplida(`La ruta ${ruta.nombre} no está activa`, "RUTA_INACTIVA");
+    }
+    return {
+      rutaId: ruta.id,
+      nombre: ruta.nombre,
+      tramos: ruta.tramos,
+      servicio: ruta.servicio,
+      frontera: ruta.frontera,
+      distanciaKm: ruta.distanciaKm,
+      especial: false,
+    };
+  }
+}
