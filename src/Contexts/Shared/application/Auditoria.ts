@@ -1,6 +1,6 @@
 import { and, desc, eq, gte, like, lte, type SQL } from "drizzle-orm";
 import type { Actor } from "../domain/Actor";
-import { ahora } from "../domain/Fecha";
+import { ahora, sumarDias } from "../domain/Fecha";
 import { auditoria } from "../infrastructure/persistence/auditoria.schema";
 import type { DbOTx } from "../infrastructure/persistence/db";
 
@@ -42,8 +42,9 @@ export class Auditoria {
     if (filtro.usuarioId) condiciones.push(eq(auditoria.usuarioId, filtro.usuarioId));
     if (filtro.entidad) condiciones.push(eq(auditoria.entidad, filtro.entidad));
     if (filtro.accion) condiciones.push(like(auditoria.accion, `${filtro.accion}%`));
-    if (filtro.desde) condiciones.push(gte(auditoria.fecha, filtro.desde));
-    if (filtro.hasta) condiciones.push(lte(auditoria.fecha, `${filtro.hasta}T23:59:59.999Z`));
+    // Los filtros son días de Ecuador (UTC-5); la fecha se guarda en UTC.
+    if (filtro.desde) condiciones.push(gte(auditoria.fecha, `${filtro.desde}T05:00:00.000Z`));
+    if (filtro.hasta) condiciones.push(lte(auditoria.fecha, `${sumarDias(filtro.hasta, 1)}T04:59:59.999Z`));
     return this.db
       .select()
       .from(auditoria)
