@@ -11,3 +11,4 @@ API (Bun + Hono + Drizzle/libsql) del MVP del Módulo de Transporte SCRUM2TRANS.
 - Al cambiar un `schema.ts` de tablas, correr `bun run db:generate` y versionar la migración.
 - Commits con Conventional Commits; versión en `package.json` y etiqueta `vX.Y.Z`.
 - El PRD v1.1 agrega R27–R31 a partir de los formatos de la empresa (originales en `s2t-consola-web/docs/formatos/`).
+- No incluir la línea `Co-Authored-By` de Claude ni ninguna otra atribución en commits ni PR: los mensajes llevan solo el Conventional Commit.
