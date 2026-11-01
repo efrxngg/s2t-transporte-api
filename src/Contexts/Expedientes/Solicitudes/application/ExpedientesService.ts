@@ -1,5 +1,9 @@
-import { asc, eq } from "drizzle-orm";
-import type { ParametrosFacade } from "../../../Parametros/Shared/application/ParametrosFacade";
+import { and, asc, desc, eq, isNotNull } from "drizzle-orm";
+import {
+  nombreLocalidad,
+  type ParametrosFacade,
+  servicioEntre,
+} from "../../../Parametros/Shared/application/ParametrosFacade";
 import type { Auditoria } from "../../../Shared/application/Auditoria";
 import type { Actor } from "../../../Shared/domain/Actor";
 import { type ArchivoSubido, validarArchivo } from "../../../Shared/domain/Archivo";
@@ -19,13 +23,19 @@ import {
   solicitudes,
 } from "../../Shared/infrastructure/schema";
 
-export type DatosSolicitud = {
+type Servicio = "NACIONAL" | "INTERNACIONAL";
+
+/** Lo que llega del formulario: cada extremo es una localidad del catálogo o una ciudad escrita. */
+export type EntradaSolicitud = {
   canal: "CORREO" | "TELEFONO" | "WHATSAPP" | "PORTAL";
-  servicio: "NACIONAL" | "INTERNACIONAL";
-  origen: string;
-  destino: string;
+  servicio: Servicio | null;
+  origenId: number | null;
+  origen: string | null;
+  destinoId: number | null;
+  destino: string | null;
   exportador: string | null;
   direccionCargue: string | null;
+  direccionEntrega: string | null;
   fechaCargue: string;
   tipoCarga: string;
   claseCarga: string;
@@ -49,8 +59,8 @@ export class ExpedientesService {
   ) {}
 
   /** Al guardar, la solicitud abre su expediente con número EXP-AAAA-NNNN en estado Solicitado. */
-  async crear(actor: Actor, cliente: ClienteDeSolicitud, datos: DatosSolicitud) {
-    await this.validarSolicitud(datos);
+  async crear(actor: Actor, cliente: ClienteDeSolicitud, entrada: EntradaSolicitud) {
+    const datos = await this.validarSolicitud(entrada, null);
     if ("id" in cliente) await this.clientes.obtener(cliente.id);
     const id = await this.db.transaction(async (tx) => {
       const clienteId =
@@ -82,13 +92,13 @@ export class ExpedientesService {
   }
 
   /** La solicitud se corrige mientras la cotización no se haya enviado. */
-  async editarSolicitud(actor: Actor, expedienteId: number, cliente: ClienteDeSolicitud, datos: DatosSolicitud) {
+  async editarSolicitud(actor: Actor, expedienteId: number, cliente: ClienteDeSolicitud, entrada: EntradaSolicitud) {
     const exp = await this.expediente(expedienteId);
     if (exp.estado !== "SOLICITADO") {
       throw new ReglaIncumplida("Solo se edita una solicitud en estado Solicitado", "ESTADO_INVALIDO");
     }
-    await this.validarSolicitud(datos);
     const [anterior] = await this.db.select().from(solicitudes).where(eq(solicitudes.expedienteId, expedienteId));
+    const datos = await this.validarSolicitud(entrada, anterior ?? null);
     await this.db.transaction(async (tx) => {
       const clienteId =
         "id" in cliente ? cliente.id : (await this.clientes.crearProspecto(tx, actor, cliente.nuevo)).id;
@@ -140,6 +150,35 @@ export class ExpedientesService {
     return { ...fila, contenido };
   }
 
+  /** Últimas rutas distintas que pidió el cliente, para elegirlas de un clic en una solicitud nueva. */
+  async rutasRecientes(clienteId: number, limite = 5) {
+    const filas = await this.db
+      .select({
+        origenId: solicitudes.origenId,
+        origen: solicitudes.origen,
+        destinoId: solicitudes.destinoId,
+        destino: solicitudes.destino,
+        servicio: solicitudes.servicio,
+        fecha: expedientes.abiertoEn,
+      })
+      .from(solicitudes)
+      .innerJoin(expedientes, eq(expedientes.id, solicitudes.expedienteId))
+      .where(
+        and(eq(solicitudes.clienteId, clienteId), isNotNull(solicitudes.origenId), isNotNull(solicitudes.destinoId)),
+      )
+      .orderBy(desc(expedientes.abiertoEn), desc(expedientes.id))
+      .limit(100);
+    const vistas = new Set<string>();
+    return filas
+      .filter((f) => {
+        const clave = `${f.origenId}-${f.destinoId}`;
+        if (vistas.has(clave)) return false;
+        vistas.add(clave);
+        return true;
+      })
+      .slice(0, limite);
+  }
+
   async expediente(id: number) {
     const [exp] = await this.db.select().from(expedientes).where(eq(expedientes.id, id));
     if (!exp) throw new NoEncontrado("Expediente", id);
@@ -158,6 +197,10 @@ export class ExpedientesService {
     const [solicitud] = await this.db.select().from(solicitudes).where(eq(solicitudes.expedienteId, id));
     if (!solicitud) throw new NoEncontrado("Solicitud del expediente", id);
     const cliente = await this.clientes.obtener(solicitud.clienteId);
+    const rutaSugerida =
+      solicitud.origenId != null && solicitud.destinoId != null
+        ? await this.parametros.rutaEntre(solicitud.origenId, solicitud.destinoId)
+        : null;
     const [cot] = await this.db.select().from(cotizaciones).where(eq(cotizaciones.expedienteId, id));
     const lineas = cot
       ? await this.db
@@ -200,6 +243,16 @@ export class ExpedientesService {
       decididoEn: exp.decididoEn,
       cliente,
       solicitud,
+      // Ruta autorizada activa entre las localidades de la solicitud; la cotización parte de ella.
+      rutaSugerida: rutaSugerida && {
+        id: rutaSugerida.id,
+        nombre: rutaSugerida.nombre,
+        tramos: rutaSugerida.tramos,
+        servicio: rutaSugerida.servicio,
+        frontera: rutaSugerida.frontera,
+        distanciaKm: rutaSugerida.distanciaKm,
+        transitoDias: rutaSugerida.transitoDias,
+      },
       cotizacion: cot
         ? {
             ...cot,
@@ -215,7 +268,23 @@ export class ExpedientesService {
     };
   }
 
-  private async validarSolicitud(datos: DatosSolicitud) {
+  private async validarSolicitud(entrada: EntradaSolicitud, anterior: SolicitudGuardada | null) {
+    // Al editar se conserva una localidad que luego se desactivó; elegirla de nuevo, no.
+    const lugar = async (id: number | null, texto: string | null, previo: number | null | undefined, que: string) => {
+      if (id != null) {
+        const l = await (id === previo ? this.parametros.localidad(id) : this.parametros.localidadActiva(id));
+        return { id: l.id, texto: nombreLocalidad(l), localidad: l };
+      }
+      if (!texto?.trim()) throw new ReglaIncumplida(`Indique el ${que}`, `${que.toUpperCase()}_OBLIGATORIO`);
+      return { id: null, texto: texto.trim(), localidad: null };
+    };
+    const o = await lugar(entrada.origenId, entrada.origen, anterior?.origenId, "origen");
+    const d = await lugar(entrada.destinoId, entrada.destino, anterior?.destinoId, "destino");
+    const servicio = o.localidad && d.localidad ? servicioEntre(o.localidad, d.localidad) : entrada.servicio;
+    if (!servicio) {
+      throw new ReglaIncumplida("Indique si el servicio es nacional o internacional", "SERVICIO_OBLIGATORIO");
+    }
+    const datos = { ...entrada, servicio, origenId: o.id, origen: o.texto, destinoId: d.id, destino: d.texto };
     if (!esNumeroPositivo(datos.pesoKg))
       throw new ReglaIncumplida("El tonelaje debe ser mayor que cero", "PESO_INVALIDO");
     if (!esNumeroPositivo(datos.volumenM3)) {
@@ -228,7 +297,10 @@ export class ExpedientesService {
     if (!clases.some((c) => c.codigo === datos.claseCarga)) {
       throw new ReglaIncumplida(`Clase de carga desconocida: ${datos.claseCarga}`, "CLASE_INVALIDA");
     }
+    return datos;
   }
 }
+
+type SolicitudGuardada = typeof solicitudes.$inferSelect;
 
 export type DetalleExpediente = Awaited<ReturnType<ExpedientesService["detalle"]>>;

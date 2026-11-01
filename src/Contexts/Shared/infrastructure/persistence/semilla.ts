@@ -98,10 +98,19 @@ export async function sembrar(db: Db, opciones: { conEjemplo?: boolean; hoy?: st
     ]);
 
     // ---------- Rutas y tarifas ----------
+    // El catálogo base de localidades lo carga la migración 0002_localidades.
+    const lugares = await tx.select().from(t.localidades);
+    const lugar = (ciudad: string) => {
+      const l = lugares.find((x) => x.ciudad === ciudad);
+      if (!l) throw new Error(`localidad ${ciudad}`);
+      return l.id;
+    };
     const [mantaCali] = await tx
       .insert(t.rutas)
       .values({
         nombre: "Manta → Cali",
+        origenId: lugar("Manta"),
+        destinoId: lugar("Cali"),
         origen: "Manta",
         destino: "Cali",
         tramos: ["Manta", "Tulcán", "Rumichaca", "Ipiales", "Cali"],
@@ -115,6 +124,8 @@ export async function sembrar(db: Db, opciones: { conEjemplo?: boolean; hoy?: st
       .returning();
     await tx.insert(t.rutas).values({
       nombre: "Tulcán → Guayaquil",
+      origenId: lugar("Tulcán"),
+      destinoId: lugar("Guayaquil"),
       origen: "Tulcán",
       destino: "Guayaquil",
       tramos: ["Tulcán", "Guayaquil"],
@@ -466,10 +477,13 @@ export async function sembrar(db: Db, opciones: { conEjemplo?: boolean; hoy?: st
         clienteId: herrapartes.id,
         canal: "CORREO",
         servicio: "INTERNACIONAL",
+        origenId: lugar("Manta"),
         origen: "Manta, Ecuador",
+        destinoId: lugar("Cali"),
         destino: "Cali, Colombia",
         exportador: "PTKDEL Ecuador S.A",
         direccionCargue: "Av. 113, calle Oliva Miranda y calle 48, Multibodegas, ofic. 3, 6, 7 y 8, Barrio Centenario",
+        direccionEntrega: "Carrera 3 Norte # 40N-48, Barrio Popular, Cali",
         fechaCargue: en(15),
         tipoCarga: "Pegamentos varios",
         claseCarga: "FRAGIL",

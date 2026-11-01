@@ -33,6 +33,11 @@ export function rutasDeExpedientes(app: Hono<Env>, k: Contenedor) {
   app.get("/clientes/:id", cl.op("get", "/clientes/:id", "Ficha del cliente con sus documentos"), async (c) =>
     c.json(await k.clientes.ficha(idParam(c))),
   );
+  app.get(
+    "/clientes/:id/rutas-recientes",
+    cl.op("get", "/clientes/:id/rutas-recientes", "Últimas rutas distintas que pidió el cliente"),
+    async (c) => c.json(await k.expedientes.rutasRecientes(idParam(c))),
+  );
   app.put("/clientes/:id", cl.json("put", "/clientes/:id", "Editar datos del cliente", S.ClienteNuevo), async (c) =>
     c.json(await k.clientes.editar(c.get("actor"), idParam(c), c.req.valid("json"))),
   );

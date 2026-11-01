@@ -36,13 +36,15 @@ export const Rol = v.object({
   permisos: v.array(v.string()),
 });
 
-// ---------- Rutas, tarifas e impuestos ----------
+// ---------- Localidades, rutas, tarifas e impuestos ----------
 
+export const Localidad = v.object({ ciudad: texto(80), provincia: texto(80), pais: texto(60) });
+
+// El servicio de la ruta sale de los países de origen y destino.
 export const Ruta = v.object({
-  origen: texto(80),
-  destino: texto(80),
+  origenId: id,
+  destinoId: id,
   tramos: v.optional(v.array(v.pipe(v.string(), v.trim(), v.maxLength(80))), []),
-  servicio,
   frontera: textoOpcional(80),
   operacion: v.optional(v.picklist(["PROPIA", "SUBCONTRATADA", "MIXTA"]), "PROPIA"),
   distanciaKm: enteroOpcional,
@@ -167,14 +169,19 @@ export const ClienteNuevo = v.object({
   correo: v.pipe(v.string(), v.trim(), v.email("Correo inválido")),
 });
 
+// Origen y destino: la localidad del catálogo (origenId) o, si no está, la ciudad escrita (origen).
+// Con las dos localidades el servicio se deduce de los países; si falta alguna, hay que indicarlo.
 export const Solicitud = v.object({
   cliente: v.union([v.object({ id }), v.object({ nuevo: ClienteNuevo })]),
   canal: v.picklist(["CORREO", "TELEFONO", "WHATSAPP", "PORTAL"]),
-  servicio,
-  origen: texto(120),
-  destino: texto(120),
+  servicio: v.nullish(servicio, null),
+  origenId: v.nullish(id, null),
+  origen: textoOpcional(120),
+  destinoId: v.nullish(id, null),
+  destino: textoOpcional(120),
   exportador: textoOpcional(160),
   direccionCargue: textoOpcional(300),
+  direccionEntrega: textoOpcional(300),
   fechaCargue: fecha,
   tipoCarga: texto(200),
   claseCarga: texto(20),
@@ -218,6 +225,11 @@ export const DocumentoCliente = v.object({
 });
 
 // ---------- Consultas ----------
+
+export const ConsultaRutaSugerida = v.object({
+  origenId: v.pipe(v.string(), v.regex(/^\d+$/), v.transform(Number)),
+  destinoId: v.pipe(v.string(), v.regex(/^\d+$/), v.transform(Number)),
+});
 
 export const ConsultaTablero = v.object({
   q: v.optional(v.string()),

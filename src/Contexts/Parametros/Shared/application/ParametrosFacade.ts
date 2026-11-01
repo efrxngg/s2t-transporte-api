@@ -1,5 +1,6 @@
 import type { AccesosService } from "../../Accesos/application/AccesosService";
 import type { FlotaService } from "../../Flota/application/FlotaService";
+import type { LocalidadesService } from "../../Localidades/application/LocalidadesService";
 import type { RutasService } from "../../Rutas/application/RutasService";
 import type { Servicio, TarifasService } from "../../Tarifas/application/TarifasService";
 
@@ -13,10 +14,23 @@ export class ParametrosFacade {
     private readonly tarifas: TarifasService,
     private readonly flota: FlotaService,
     private readonly accesos: AccesosService,
+    private readonly localidades: LocalidadesService,
   ) {}
 
   ruta(id: number) {
     return this.rutas.obtener(id);
+  }
+
+  rutaEntre(origenId: number, destinoId: number) {
+    return this.rutas.entre(origenId, destinoId);
+  }
+
+  localidad(id: number) {
+    return this.localidades.obtener(id);
+  }
+
+  localidadActiva(id: number) {
+    return this.localidades.activa(id);
   }
 
   tipoVehiculo(id: number) {
@@ -58,5 +72,6 @@ export class ParametrosFacade {
 
 // Reglas de documentos y licencias que la verificación aplica sobre los datos de parámetros.
 export { estadoDocumento, rangoLicencia } from "../../Flota/domain/Documentos";
+export { nombreLocalidad, servicioEntre } from "../../Localidades/domain/Localidad";
 
 export type DatosVerificacion = Awaited<ReturnType<FlotaService["datosVerificacion"]>>;

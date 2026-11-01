@@ -530,6 +530,177 @@ paths:
           $ref: "#/components/responses/Error"
         "422":
           $ref: "#/components/responses/Error"
+  /localidades:
+    get:
+      tags:
+        - Localidades
+      summary: Localidades (activas=true para elegir)
+      operationId: getLocalidades
+      parameters:
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+    post:
+      tags:
+        - Localidades
+      summary: Crear localidad
+      operationId: postLocalidades
+      parameters:
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+      responses:
+        "201":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ciudad:
+                  type: string
+                  minLength: 1
+                  maxLength: 80
+                provincia:
+                  type: string
+                  minLength: 1
+                  maxLength: 80
+                pais:
+                  type: string
+                  minLength: 1
+                  maxLength: 60
+              required:
+                - ciudad
+                - provincia
+                - pais
+  /localidades/{id}:
+    put:
+      tags:
+        - Localidades
+      summary: Editar localidad
+      operationId: putLocalidadesId
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ciudad:
+                  type: string
+                  minLength: 1
+                  maxLength: 80
+                provincia:
+                  type: string
+                  minLength: 1
+                  maxLength: 80
+                pais:
+                  type: string
+                  minLength: 1
+                  maxLength: 60
+              required:
+                - ciudad
+                - provincia
+                - pais
+  /localidades/{id}/estado:
+    post:
+      tags:
+        - Localidades
+      summary: Activar o desactivar localidad
+      operationId: postLocalidadesIdEstado
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+      responses:
+        "201":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                activo:
+                  type: boolean
+                motivo:
+                  type: string
+                  minLength: 1
+                  maxLength: 500
+              required:
+                - activo
+                - motivo
   /rutas:
     get:
       tags:
@@ -586,25 +757,18 @@ paths:
             schema:
               type: object
               properties:
-                origen:
-                  type: string
-                  minLength: 1
-                  maxLength: 80
-                destino:
-                  type: string
-                  minLength: 1
-                  maxLength: 80
+                origenId:
+                  type: integer
+                  minimum: 1
+                destinoId:
+                  type: integer
+                  minimum: 1
                 tramos:
                   type: array
                   items:
                     type: string
                     maxLength: 80
                   default: &a1 []
-                servicio:
-                  enum: &a2
-                    - NACIONAL
-                    - INTERNACIONAL
-                  type: string
                 frontera:
                   anyOf:
                     - type: string
@@ -612,7 +776,7 @@ paths:
                     - type: "null"
                   default: null
                 operacion:
-                  enum: &a3
+                  enum: &a2
                     - PROPIA
                     - SUBCONTRATADA
                     - MIXTA
@@ -637,9 +801,45 @@ paths:
                     - type: "null"
                   default: null
               required:
-                - origen
-                - destino
-                - servicio
+                - origenId
+                - destinoId
+  /rutas/sugerida:
+    get:
+      tags:
+        - Rutas y tarifas
+      summary: Ruta autorizada activa entre dos localidades (o null)
+      operationId: getRutasSugerida
+      parameters:
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+        - name: origenId
+          in: query
+          required: false
+          schema:
+            type: string
+            pattern: ^\d+$
+        - name: destinoId
+          in: query
+          required: false
+          schema:
+            type: string
+            pattern: ^\d+$
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
   /rutas/{id}:
     put:
       tags:
@@ -677,23 +877,18 @@ paths:
             schema:
               type: object
               properties:
-                origen:
-                  type: string
-                  minLength: 1
-                  maxLength: 80
-                destino:
-                  type: string
-                  minLength: 1
-                  maxLength: 80
+                origenId:
+                  type: integer
+                  minimum: 1
+                destinoId:
+                  type: integer
+                  minimum: 1
                 tramos:
                   type: array
                   items:
                     type: string
                     maxLength: 80
                   default: *a1
-                servicio:
-                  enum: *a2
-                  type: string
                 frontera:
                   anyOf:
                     - type: string
@@ -701,7 +896,7 @@ paths:
                     - type: "null"
                   default: null
                 operacion:
-                  enum: *a3
+                  enum: *a2
                   type: string
                   default: PROPIA
                 distanciaKm:
@@ -723,9 +918,8 @@ paths:
                     - type: "null"
                   default: null
               required:
-                - origen
-                - destino
-                - servicio
+                - origenId
+                - destinoId
   /rutas/{id}/estado:
     post:
       tags:
@@ -1212,7 +1406,7 @@ paths:
               type: object
               properties:
                 tipo:
-                  enum: &a4
+                  enum: &a3
                     - PROPIO
                     - TERCERO
                   type: string
@@ -1279,7 +1473,7 @@ paths:
               type: object
               properties:
                 tipo:
-                  enum: *a4
+                  enum: *a3
                   type: string
                 razonSocial:
                   type: string
@@ -1547,7 +1741,7 @@ paths:
                   default: null
                 gps:
                   anyOf:
-                    - enum: &a5
+                    - enum: &a4
                         - ACTIVO
                         - INACTIVO
                       type: string
@@ -1728,7 +1922,7 @@ paths:
                   default: null
                 gps:
                   anyOf:
-                    - enum: *a5
+                    - enum: *a4
                       type: string
                     - type: "null"
                   default: null
@@ -1796,7 +1990,7 @@ paths:
                   minLength: 1
                   maxLength: 160
                 tipoDocumento:
-                  enum: &a6
+                  enum: &a5
                     - CEDULA
                     - PASAPORTE
                     - OTRO
@@ -1909,7 +2103,7 @@ paths:
                   minLength: 1
                   maxLength: 160
                 tipoDocumento:
-                  enum: *a6
+                  enum: *a5
                   type: string
                   default: CEDULA
                 documento:
@@ -2401,7 +2595,7 @@ paths:
                   minLength: 1
                   maxLength: 120
                 aplicaA:
-                  enum: &a7
+                  enum: &a6
                     - UNIDAD
                     - CHOFER
                     - TRANSPORTISTA
@@ -2465,7 +2659,7 @@ paths:
                   minLength: 1
                   maxLength: 120
                 aplicaA:
-                  enum: *a7
+                  enum: *a6
                   type: string
                 obligatorio:
                   type: boolean
@@ -2566,7 +2760,7 @@ paths:
                   items:
                     type: integer
                     minimum: 1
-                  default: &a8 []
+                  default: &a7 []
                 auxiliarDesdeHoras:
                   anyOf:
                     - type: integer
@@ -2639,7 +2833,7 @@ paths:
                   items:
                     type: integer
                     minimum: 1
-                  default: *a8
+                  default: *a7
                 auxiliarDesdeHoras:
                   anyOf:
                     - type: integer
@@ -3154,6 +3348,36 @@ paths:
                 - contacto
                 - telefono
                 - correo
+  /clientes/{id}/rutas-recientes:
+    get:
+      tags:
+        - Clientes
+      summary: Últimas rutas distintas que pidió el cliente
+      operationId: getClientesIdRutasRecientes
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
   /clientes/{id}/documentos:
     put:
       tags:
@@ -3401,23 +3625,44 @@ paths:
                       required:
                         - nuevo
                 canal:
-                  enum: &a9
+                  enum: &a8
                     - CORREO
                     - TELEFONO
                     - WHATSAPP
                     - PORTAL
                   type: string
                 servicio:
-                  enum: *a2
-                  type: string
+                  anyOf:
+                    - enum: &a9
+                        - NACIONAL
+                        - INTERNACIONAL
+                      type: string
+                    - type: "null"
+                  default: null
+                origenId:
+                  anyOf:
+                    - type: integer
+                      minimum: 1
+                    - type: "null"
+                  default: null
                 origen:
-                  type: string
-                  minLength: 1
-                  maxLength: 120
+                  anyOf:
+                    - type: string
+                      maxLength: 120
+                    - type: "null"
+                  default: null
+                destinoId:
+                  anyOf:
+                    - type: integer
+                      minimum: 1
+                    - type: "null"
+                  default: null
                 destino:
-                  type: string
-                  minLength: 1
-                  maxLength: 120
+                  anyOf:
+                    - type: string
+                      maxLength: 120
+                    - type: "null"
+                  default: null
                 exportador:
                   anyOf:
                     - type: string
@@ -3425,6 +3670,12 @@ paths:
                     - type: "null"
                   default: null
                 direccionCargue:
+                  anyOf:
+                    - type: string
+                      maxLength: 300
+                    - type: "null"
+                  default: null
+                direccionEntrega:
                   anyOf:
                     - type: string
                       maxLength: 300
@@ -3471,9 +3722,6 @@ paths:
               required:
                 - cliente
                 - canal
-                - servicio
-                - origen
-                - destino
                 - fechaCargue
                 - tipoCarga
                 - claseCarga
@@ -3624,19 +3872,38 @@ paths:
                       required:
                         - nuevo
                 canal:
-                  enum: *a9
+                  enum: *a8
                   type: string
                 servicio:
-                  enum: *a2
-                  type: string
+                  anyOf:
+                    - enum: *a9
+                      type: string
+                    - type: "null"
+                  default: null
+                origenId:
+                  anyOf:
+                    - type: integer
+                      minimum: 1
+                    - type: "null"
+                  default: null
                 origen:
-                  type: string
-                  minLength: 1
-                  maxLength: 120
+                  anyOf:
+                    - type: string
+                      maxLength: 120
+                    - type: "null"
+                  default: null
+                destinoId:
+                  anyOf:
+                    - type: integer
+                      minimum: 1
+                    - type: "null"
+                  default: null
                 destino:
-                  type: string
-                  minLength: 1
-                  maxLength: 120
+                  anyOf:
+                    - type: string
+                      maxLength: 120
+                    - type: "null"
+                  default: null
                 exportador:
                   anyOf:
                     - type: string
@@ -3644,6 +3911,12 @@ paths:
                     - type: "null"
                   default: null
                 direccionCargue:
+                  anyOf:
+                    - type: string
+                      maxLength: 300
+                    - type: "null"
+                  default: null
+                direccionEntrega:
                   anyOf:
                     - type: string
                       maxLength: 300
@@ -3690,9 +3963,6 @@ paths:
               required:
                 - cliente
                 - canal
-                - servicio
-                - origen
-                - destino
                 - fechaCargue
                 - tipoCarga
                 - claseCarga
@@ -3838,7 +4108,7 @@ paths:
                             type: string
                           default: &a10 []
                         servicio:
-                          enum: *a2
+                          enum: *a9
                           type: string
                         frontera:
                           anyOf:
@@ -3968,7 +4238,7 @@ paths:
                             type: string
                           default: *a10
                         servicio:
-                          enum: *a2
+                          enum: *a9
                           type: string
                         frontera:
                           anyOf:

@@ -15,6 +15,13 @@
       "when": 1793462036915,
       "tag": "0001_registros_formatos",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1793572340874,
+      "tag": "0002_localidades",
+      "breakpoints": true
     }
   ]
 }

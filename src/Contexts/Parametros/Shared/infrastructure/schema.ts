@@ -62,11 +62,28 @@ export const usuarioRoles = sqliteTable(
   (t) => [primaryKey({ columns: [t.usuarioId, t.rolId] })],
 );
 
-// ---------- Rutas, tarifas e impuestos ----------
+// ---------- Localidades, rutas, tarifas e impuestos ----------
+
+/** Ciudades donde se carga o entrega; la pareja origen → destino define la ruta (lane). */
+export const localidades = sqliteTable(
+  "par_localidades",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    ciudad: text("ciudad").notNull(),
+    provincia: text("provincia").notNull(),
+    pais: text("pais").notNull(),
+    ...auditoriaCambio,
+    ...desactivacion,
+  },
+  (t) => [uniqueIndex("par_localidades_lugar").on(t.ciudad, t.provincia, t.pais)],
+);
 
 export const rutas = sqliteTable("par_rutas", {
   id: integer("id").primaryKey({ autoIncrement: true }),
   nombre: text("nombre").notNull(),
+  // origen y destino guardan el nombre de la ciudad para mostrar; los ids apuntan a par_localidades.
+  origenId: integer("origen_id"),
+  destinoId: integer("destino_id"),
   origen: text("origen").notNull(),
   destino: text("destino").notNull(),
   tramos: text("tramos", { mode: "json" }).$type<string[]>().notNull(),

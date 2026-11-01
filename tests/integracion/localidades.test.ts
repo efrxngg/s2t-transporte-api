@@ -1,0 +1,121 @@
+import { beforeAll, describe, expect, test } from "bun:test";
+import { hoy, sumarDias } from "../../src/Contexts/Shared/domain/Fecha";
+import { crearApiDePrueba, solicitudBase } from "../helpers";
+
+let api: Awaited<ReturnType<typeof crearApiDePrueba>>;
+const fechaCargue = sumarDias(hoy(), 15);
+const ids: Record<string, number> = {};
+
+beforeAll(async () => {
+  api = await crearApiDePrueba();
+  const r = await api.comercial.get("/localidades?activas=true");
+  for (const l of r.json) ids[l.ciudad] = l.id;
+});
+
+/** Solicitud con origen y destino elegidos del catálogo, sin servicio ni texto libre. */
+const conLocalidades = (origen: string, destino: string, extra: Record<string, unknown> = {}) =>
+  solicitudBase(fechaCargue, {
+    servicio: null,
+    origen: null,
+    destino: null,
+    origenId: ids[origen],
+    destinoId: ids[destino],
+    ...extra,
+  });
+
+describe("Localidades: origen y destino del catálogo", () => {
+  test("el catálogo base trae las ciudades de las rutas autorizadas", () => {
+    for (const ciudad of ["Manta", "Cali", "Tulcán", "Guayaquil", "Lima"]) expect(ids[ciudad]).toBeNumber();
+  });
+
+  test("la solicitud toma el nombre de la localidad, deduce el servicio y sugiere la ruta autorizada", async () => {
+    const r = await api.comercial.post(
+      "/expedientes",
+      conLocalidades("Manta", "Cali", { servicio: "NACIONAL", direccionEntrega: "Bodega Yumbo" }),
+    );
+    expect(r.status).toBe(201);
+    expect(r.json.solicitud).toMatchObject({
+      origen: "Manta, Ecuador",
+      destino: "Cali, Colombia",
+      servicio: "INTERNACIONAL",
+      direccionEntrega: "Bodega Yumbo",
+    });
+    expect(r.json.rutaSugerida).toMatchObject({ id: 1, nombre: "Manta → Cali", frontera: "Rumichaca" });
+  });
+
+  test("entre ciudades del mismo país el servicio es nacional y, sin ruta autorizada, no hay sugerencia", async () => {
+    const r = await api.comercial.post("/expedientes", conLocalidades("Quito", "Cuenca"));
+    expect(r.status).toBe(201);
+    expect(r.json.solicitud.servicio).toBe("NACIONAL");
+    expect(r.json.rutaSugerida).toBeNull();
+  });
+
+  test("una ciudad no catalogada se acepta como texto, pero entonces hay que indicar el servicio", async () => {
+    const sinServicio = await api.comercial.post(
+      "/expedientes",
+      conLocalidades("Manta", "Cali", { destinoId: null, destino: "Yumbo, Colombia" }),
+    );
+    expect(sinServicio.status).toBe(422);
+    expect(sinServicio.json.error.codigo).toBe("SERVICIO_OBLIGATORIO");
+
+    const r = await api.comercial.post(
+      "/expedientes",
+      conLocalidades("Manta", "Cali", { destinoId: null, destino: "Yumbo, Colombia", servicio: "INTERNACIONAL" }),
+    );
+    expect(r.status).toBe(201);
+    expect(r.json.solicitud).toMatchObject({ destinoId: null, destino: "Yumbo, Colombia" });
+    expect(r.json.rutaSugerida).toBeNull();
+  });
+
+  test("sin localidad ni texto, el origen es obligatorio", async () => {
+    const r = await api.comercial.post("/expedientes", conLocalidades("Manta", "Cali", { origenId: null }));
+    expect(r.status).toBe(422);
+    expect(r.json.error.codigo).toBe("ORIGEN_OBLIGATORIO");
+  });
+
+  test("la ruta sugerida también se consulta antes de guardar", async () => {
+    const r = await api.comercial.get(`/rutas/sugerida?origenId=${ids.Tulcán}&destinoId=${ids.Guayaquil}`);
+    expect(r.json).toMatchObject({ nombre: "Tulcán → Guayaquil", servicio: "NACIONAL" });
+    const ninguna = await api.comercial.get(`/rutas/sugerida?origenId=${ids.Guayaquil}&destinoId=${ids.Tulcán}`);
+    expect(ninguna.json).toBeNull();
+  });
+
+  test("las rutas recientes del cliente salen sin repetir, la más nueva primero", async () => {
+    const r = await api.comercial.get("/clientes/1/rutas-recientes");
+    expect(r.json.map((x: { origen: string; destino: string }) => `${x.origen} → ${x.destino}`)).toEqual([
+      "Quito, Ecuador → Cuenca, Ecuador",
+      "Manta, Ecuador → Cali, Colombia",
+    ]);
+  });
+
+  test("Gerencia crea localidades sin duplicar y una inactiva ya no se elige", async () => {
+    const nueva = await api.gerencia.post("/localidades", {
+      ciudad: "Yumbo",
+      provincia: "Valle del Cauca",
+      pais: "Colombia",
+    });
+    expect(nueva.status).toBe(201);
+    const repetida = await api.gerencia.post("/localidades", {
+      ciudad: "yumbo",
+      provincia: "Valle del Cauca",
+      pais: "colombia",
+    });
+    expect(repetida.status).toBe(409);
+
+    await api.gerencia.post(`/localidades/${nueva.json.id}/estado`, { activo: false, motivo: "Sin operación" });
+    const r = await api.comercial.post("/expedientes", conLocalidades("Manta", "Cali", { destinoId: nueva.json.id }));
+    expect(r.status).toBe(422);
+    expect(r.json.error.codigo).toBe("LOCALIDAD_INACTIVA");
+  });
+
+  test("una ruta nueva se arma con localidades y su servicio sale de los países", async () => {
+    const r = await api.gerencia.post("/rutas", { origenId: ids.Guayaquil, destinoId: ids.Quito, transitoDias: 1 });
+    expect(r.status).toBe(201);
+    expect(r.json).toMatchObject({ nombre: "Guayaquil → Quito", servicio: "NACIONAL", tramos: ["Guayaquil", "Quito"] });
+
+    const sinFrontera = await api.gerencia.post("/rutas", { origenId: ids.Guayaquil, destinoId: ids.Lima });
+    expect(sinFrontera.json.error.codigo).toBe("FRONTERA_OBLIGATORIA");
+    const misma = await api.gerencia.post("/rutas", { origenId: ids.Quito, destinoId: ids.Quito });
+    expect(misma.json.error.codigo).toBe("RUTA_SIN_TRAYECTO");
+  });
+});

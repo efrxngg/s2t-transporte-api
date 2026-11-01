@@ -67,10 +67,38 @@ export function rutasDeAccesos(app: Hono<Env>, k: Contenedor) {
 }
 
 export function rutasDeParametros(app: Hono<Env>, k: Contenedor) {
+  const l = documentador("Localidades");
+
+  app.get("/localidades", l.op("get", "/localidades", "Localidades (activas=true para elegir)"), async (c) =>
+    c.json(await k.localidades.listar(c.req.query("activas") === "true")),
+  );
+  app.post("/localidades", l.json("post", "/localidades", "Crear localidad", S.Localidad), async (c) =>
+    c.json(await k.localidades.crear(c.get("actor"), c.req.valid("json")), 201),
+  );
+  app.put("/localidades/:id", l.json("put", "/localidades/:id", "Editar localidad", S.Localidad), async (c) =>
+    c.json(await k.localidades.editar(c.get("actor"), idParam(c), c.req.valid("json"))),
+  );
+  app.post(
+    "/localidades/:id/estado",
+    l.json("post", "/localidades/:id/estado", "Activar o desactivar localidad", S.CambioEstado),
+    async (c) => {
+      const { activo, motivo } = c.req.valid("json");
+      return c.json(await k.localidades.cambiarEstado(c.get("actor"), idParam(c), activo, motivo));
+    },
+  );
+
   const r = documentador("Rutas y tarifas");
 
   app.get("/rutas", r.op("get", "/rutas", "Rutas autorizadas (activas=true para cotizar)"), async (c) =>
     c.json(await k.rutas.listar(c.req.query("activas") === "true")),
+  );
+  app.get(
+    "/rutas/sugerida",
+    r.query("get", "/rutas/sugerida", "Ruta autorizada activa entre dos localidades (o null)", S.ConsultaRutaSugerida),
+    async (c) => {
+      const { origenId, destinoId } = c.req.valid("query");
+      return c.json(await k.rutas.entre(origenId, destinoId));
+    },
   );
   app.post("/rutas", r.json("post", "/rutas", "Crear ruta", S.Ruta), async (c) =>
     c.json(await k.rutas.crear(c.get("actor"), c.req.valid("json")), 201),
