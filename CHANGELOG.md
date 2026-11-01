@@ -2,6 +2,18 @@
 
 Formato de [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones con [SemVer](https://semver.org/lang/es/).
 
+## [0.3.0] - 2026-11-01
+
+### Añadido
+
+- Catálogo de localidades (ciudad, provincia, país) con alta, edición y desactivación; la migración 0002 carga las principales ciudades de Ecuador, Colombia y Perú y enlaza las rutas y solicitudes existentes (R32).
+- La solicitud guarda la localidad de origen y destino (o la ciudad escrita si no está en el catálogo), deduce el servicio de los países, agrega dirección de entrega y el detalle del expediente trae la ruta autorizada sugerida (R03).
+- `GET /rutas/sugerida` y `GET /clientes/:id/rutas-recientes`.
+
+### Cambiado
+
+- Las rutas se arman con localidades de origen y destino; el servicio sale de los países (R13).
+
 ## [0.2.1] - 2026-10-31
 
 ### Corregido
