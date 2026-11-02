@@ -1,7 +1,9 @@
 # PRD – MVP Módulo de Transporte SCRUM2TRANS
 
-Oct 30, 2026 · @Efren · v1.4 del 02/11/2026
+Oct 30, 2026 · @Efren · v1.5 del 02/11/2026
 
+> **Cambios en la v1.5.** Cada localidad guarda sus coordenadas: al crearla se busca por nombre en OpenStreetMap, se marca con un clic en el mapa o se escriben. En la solicitud, «Ver en el mapa» muestra el origen, el destino y las paradas de la ruta autorizada (R32).
+>
 > **Cambios en la v1.4.** El catálogo de permisos se administra desde la consola y la API: se agregan permisos propios, se editan sus textos y se desactivan con motivo. Los del sistema conservan su código y los de seguridad no se desactivan (R16).
 >
 > **Cambios en la v1.3.** Las paradas intermedias de una ruta dejan de escribirse separadas por coma: se eligen en orden del catálogo de localidades, que ahora distingue ciudades y pasos de frontera. La frontera de la ruta sale de sus paradas y una localidad que falta se agrega desde el mismo buscador (R13, R32).
@@ -154,7 +156,7 @@ Son 26 requisitos imprescindibles (P0), 4 deseables (P1) y 10 futuros (P2) que c
 | R29 | Parametrización | Registro de la unidad según el formato 5: tracto (placa, marca, modelo, año, color, VIN, país de matrícula), remolque (placa, marca, tipo, año, país, habilitación) y contenedor si aplica (número, tipo, tara, capacidad, sello) | Cada parte se guarda por separado y la verificación sigue usando la capacidad real de la unidad |
 | R30 | Clientes | Registro del cliente según el formato 4 con sus 9 documentos (RUC, cédula del representante, certificaciones OEA/ISO/BASC, certificación bancaria, IESS, servicio básico, nombramiento, nómina de accionistas, formulario de calificación), con vencimiento y alerta | Un prospecto pasa a Registrado solo con los 9 documentos cargados y vigentes |
 | R31 | Documentos | Cada documento de unidad, chofer o cliente guarda su archivo (PDF o imagen) y la unidad guarda sus fotos | El archivo se descarga desde la ficha; solo se aceptan PDF, JPG o PNG de hasta 10 MB |
-| R32 | Parametrización | Catálogo de localidades (nombre, provincia o departamento, país, tipo ciudad o paso de frontera) con alta, edición y desactivación, también desde el buscador al armar una ruta; búsqueda sin tildes al elegir; rutas recientes del cliente para elegir de un clic | No se repite una localidad; una inactiva deja de ofrecerse y las solicitudes y rutas que ya la usan la conservan; una ciudad fuera del catálogo se acepta en la solicitud y se cotiza como ruta especial |
+| R32 | Parametrización | Catálogo de localidades (nombre, provincia o departamento, país, tipo ciudad o paso de frontera, coordenadas en el mapa de OpenStreetMap) con alta, edición y desactivación, también desde el buscador al armar una ruta; búsqueda sin tildes al elegir; rutas recientes del cliente para elegir de un clic; mapa de la ruta desde la solicitud | No se repite una localidad; la ubicación lleva latitud y longitud juntas; una inactiva deja de ofrecerse y las solicitudes y rutas que ya la usan la conservan; una ciudad fuera del catálogo se acepta en la solicitud y se cotiza como ruta especial |
 
 **P1 · deseables dentro del MVP**
 
@@ -210,7 +212,7 @@ El expediente es el centro: una solicitud abre un expediente, tiene una cotizaci
 | Entidad | Datos principales | Se relaciona con |
 | --- | --- | --- |
 | Expediente | Número, estado, fecha de apertura | Solicitud (1), Cotización (1), Asignación (0..1) |
-| Localidad | Nombre, provincia o departamento, país, tipo (ciudad o paso de frontera), estado | Solicitudes (origen y destino), Rutas |
+| Localidad | Nombre, provincia o departamento, país, tipo (ciudad o paso de frontera), latitud y longitud, estado | Solicitudes (origen y destino), Rutas |
 | Solicitud | Canal, origen y destino (localidad o ciudad escrita), dirección de cargue y de entrega, exportador, tipo de carga, tonelaje, volumen, bultos, valor, fecha, condiciones, adjuntos | Cliente, Expediente, Usuario creador |
 | Cliente | Razón social, identificación, dirección, contacto, teléfono, correo, estado (prospecto o registrado) | Solicitudes, Documentos de cliente |
 | Cotización | Número COT-TB, ruta, tipo de vehículo, rubros, valor propuesto y ajustado, IVA, total, vigencia, forma de pago, tránsito, estado | Expediente, Ruta, Tipo de vehículo |
