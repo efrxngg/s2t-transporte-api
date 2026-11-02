@@ -1,4 +1,4 @@
-import { and, asc, eq, type SQLWrapper, sql } from "drizzle-orm";
+import { and, asc, eq, isNotNull, isNull, type SQL, type SQLWrapper, sql } from "drizzle-orm";
 import type { Auditoria } from "../../../Shared/application/Auditoria";
 import type { Actor } from "../../../Shared/domain/Actor";
 import { Conflicto, NoEncontrado, ReglaIncumplida } from "../../../Shared/domain/errors";
@@ -8,6 +8,23 @@ import { localidades } from "../../Shared/infrastructure/schema";
 import type { Lugar, TipoLocalidad } from "../domain/Localidad";
 
 export type DatosLocalidad = Lugar & { tipo: TipoLocalidad; latitud: number | null; longitud: number | null };
+
+export type FiltroLocalidades = {
+  /** Texto en el nombre, la provincia o el país, sin importar tildes ni mayúsculas. */
+  q?: string;
+  tipo?: TipoLocalidad;
+  pais?: string;
+  estado?: "ACTIVAS" | "INACTIVAS";
+  ubicacion?: "CON" | "SIN";
+  pagina: number;
+  tamano: number;
+};
+
+const sinTildes = (s: string) =>
+  s
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase();
 
 export class LocalidadesService {
   constructor(
@@ -21,6 +38,41 @@ export class LocalidadesService {
       .from(localidades)
       .where(soloActivas ? eq(localidades.activo, true) : undefined)
       .orderBy(asc(localidades.pais), asc(localidades.ciudad));
+  }
+
+  /**
+   * Página del catálogo con sus filtros, para la pantalla de parametrización. El texto se compara
+   * sin tildes, por eso se filtra después de leer; el catálogo es de cientos de filas, no miles.
+   */
+  async buscar(f: FiltroLocalidades) {
+    const condiciones = [
+      f.tipo && eq(localidades.tipo, f.tipo),
+      f.pais && eq(localidades.pais, f.pais),
+      f.estado && eq(localidades.activo, f.estado === "ACTIVAS"),
+      f.ubicacion === "CON" && isNotNull(localidades.latitud),
+      f.ubicacion === "SIN" && isNull(localidades.latitud),
+    ].filter((c): c is SQL => !!c);
+    const filas = await this.db
+      .select()
+      .from(localidades)
+      .where(condiciones.length ? and(...condiciones) : undefined)
+      .orderBy(asc(localidades.pais), asc(localidades.ciudad));
+    const q = sinTildes(f.q?.trim() ?? "");
+    const coinciden = q ? filas.filter((l) => sinTildes(`${l.ciudad} ${l.provincia} ${l.pais}`).includes(q)) : filas;
+    const paginas = Math.max(1, Math.ceil(coinciden.length / f.tamano));
+    const pagina = Math.min(f.pagina, paginas);
+    const paises = await this.db
+      .selectDistinct({ pais: localidades.pais })
+      .from(localidades)
+      .orderBy(asc(localidades.pais));
+    return {
+      items: coinciden.slice((pagina - 1) * f.tamano, pagina * f.tamano),
+      total: coinciden.length,
+      pagina,
+      paginas,
+      tamano: f.tamano,
+      paises: paises.map((p) => p.pais),
+    };
   }
 
   async obtener(id: number) {

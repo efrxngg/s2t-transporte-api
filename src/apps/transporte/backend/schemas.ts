@@ -236,6 +236,22 @@ export const DocumentoCliente = v.object({
 
 // ---------- Consultas ----------
 
+const enteroDeConsulta = (porDefecto: number, max: number) =>
+  v.optional(
+    v.pipe(v.string(), v.regex(/^\d+$/), v.transform(Number), v.minValue(1), v.maxValue(max)),
+    String(porDefecto),
+  );
+
+export const ConsultaLocalidades = v.object({
+  q: v.optional(v.string()),
+  tipo: v.optional(v.picklist(["CIUDAD", "FRONTERA"])),
+  pais: v.optional(v.string()),
+  estado: v.optional(v.picklist(["ACTIVAS", "INACTIVAS"])),
+  ubicacion: v.optional(v.picklist(["CON", "SIN"])),
+  pagina: enteroDeConsulta(1, 100000),
+  tamano: enteroDeConsulta(10, 100),
+});
+
 export const ConsultaRutaSugerida = v.object({
   origenId: v.pipe(v.string(), v.regex(/^\d+$/), v.transform(Number)),
   destinoId: v.pipe(v.string(), v.regex(/^\d+$/), v.transform(Number)),

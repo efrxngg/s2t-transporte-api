@@ -233,3 +233,34 @@ describe("Ubicación de las localidades", () => {
     });
   });
 });
+
+describe("Búsqueda paginada del catálogo", () => {
+  test("pagina de 10 en 10 por defecto, con el total y los países para filtrar", async () => {
+    const r = await api.gerencia.get("/localidades/buscar");
+    expect(r.status).toBe(200);
+    expect(r.json).toMatchObject({ pagina: 1, tamano: 10 });
+    expect(r.json.items).toHaveLength(10);
+    expect(r.json.paginas).toBe(Math.ceil(r.json.total / 10));
+    expect(r.json.paises).toEqual(expect.arrayContaining(["Colombia", "Ecuador", "Perú"]));
+  });
+
+  test("el texto no distingue tildes y se combina con tipo, país, estado y ubicación", async () => {
+    const tulcan = (await api.gerencia.get("/localidades/buscar?q=tulcan")).json;
+    expect(tulcan.items.map((l: { ciudad: string }) => l.ciudad)).toEqual(["Tulcán"]);
+    const fronteras = (await api.gerencia.get("/localidades/buscar?tipo=FRONTERA&tamano=50")).json;
+    expect(fronteras.items.every((l: { tipo: string }) => l.tipo === "FRONTERA")).toBe(true);
+    const peru = (await api.gerencia.get("/localidades/buscar?pais=Per%C3%BA&tamano=50")).json;
+    expect(peru.total).toBe(6);
+    const inactivas = (await api.gerencia.get("/localidades/buscar?estado=INACTIVAS&tamano=50")).json;
+    expect(inactivas.items.every((l: { activo: boolean }) => !l.activo)).toBe(true);
+    const sinUbicar = (await api.gerencia.get("/localidades/buscar?ubicacion=SIN&tamano=50")).json;
+    expect(sinUbicar.items.every((l: { latitud: number | null }) => l.latitud == null)).toBe(true);
+  });
+
+  test("una página fuera de rango devuelve la última y un tamaño inválido se rechaza", async () => {
+    const r = (await api.gerencia.get("/localidades/buscar?pagina=999&tamano=25")).json;
+    expect(r.pagina).toBe(r.paginas);
+    expect(r.items.length).toBeGreaterThan(0);
+    expect((await api.gerencia.get("/localidades/buscar?tamano=500")).status).toBe(400);
+  });
+});

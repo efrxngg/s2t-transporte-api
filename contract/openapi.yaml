@@ -850,6 +850,79 @@ paths:
                 - ciudad
                 - provincia
                 - pais
+  /localidades/buscar:
+    get:
+      tags:
+        - Localidades
+      summary: Página del catálogo de localidades con filtros
+      operationId: getLocalidadesBuscar
+      parameters:
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: tipo
+          in: query
+          required: false
+          schema:
+            enum:
+              - CIUDAD
+              - FRONTERA
+            type: string
+        - name: pais
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: estado
+          in: query
+          required: false
+          schema:
+            enum:
+              - ACTIVAS
+              - INACTIVAS
+            type: string
+        - name: ubicacion
+          in: query
+          required: false
+          schema:
+            enum:
+              - CON
+              - SIN
+            type: string
+        - name: pagina
+          in: query
+          required: false
+          schema:
+            type: string
+            pattern: ^\d+$
+            default: "1"
+        - name: tamano
+          in: query
+          required: false
+          schema:
+            type: string
+            pattern: ^\d+$
+            default: "10"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
   /localidades/{id}:
     put:
       tags:
