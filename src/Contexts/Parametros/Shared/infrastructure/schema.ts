@@ -1,4 +1,4 @@
-import { index, integer, primaryKey, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import { index, integer, primaryKey, real, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
 // Tablas del módulo de parámetros. Expedientes no las lee directo: usa ParametrosFacade.
 
@@ -82,6 +82,9 @@ export const localidades = sqliteTable(
     tipo: text("tipo", { enum: ["CIUDAD", "FRONTERA"] })
       .notNull()
       .default("CIUDAD"),
+    // Coordenadas en grados decimales (WGS 84, las de OpenStreetMap); null = sin ubicar.
+    latitud: real("latitud"),
+    longitud: real("longitud"),
     ...auditoriaCambio,
     ...desactivacion,
   },

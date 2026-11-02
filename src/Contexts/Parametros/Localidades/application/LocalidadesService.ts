@@ -7,7 +7,7 @@ import type { Db } from "../../../Shared/infrastructure/persistence/db";
 import { localidades } from "../../Shared/infrastructure/schema";
 import type { Lugar, TipoLocalidad } from "../domain/Localidad";
 
-export type DatosLocalidad = Lugar & { tipo: TipoLocalidad };
+export type DatosLocalidad = Lugar & { tipo: TipoLocalidad; latitud: number | null; longitud: number | null };
 
 export class LocalidadesService {
   constructor(
@@ -89,11 +89,18 @@ export class LocalidadesService {
   }
 
   private normalizar(datos: DatosLocalidad): DatosLocalidad {
+    if ((datos.latitud == null) !== (datos.longitud == null)) {
+      throw new ReglaIncumplida("La ubicación necesita latitud y longitud juntas", "UBICACION_INCOMPLETA");
+    }
+    // Seis decimales: unos 10 cm, más que suficiente para ubicar una ciudad o un paso de frontera.
+    const redondear = (x: number | null) => (x == null ? null : Math.round(x * 1e6) / 1e6);
     return {
       ciudad: datos.ciudad.trim(),
       provincia: datos.provincia.trim(),
       pais: datos.pais.trim(),
       tipo: datos.tipo,
+      latitud: redondear(datos.latitud),
+      longitud: redondear(datos.longitud),
     };
   }
 

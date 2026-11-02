@@ -182,3 +182,54 @@ describe("Paradas de la ruta: localidades del catálogo en orden", () => {
     expect(ciudad.json.tipo).toBe("CIUDAD");
   });
 });
+
+describe("Ubicación de las localidades", () => {
+  test("el catálogo base trae sus coordenadas", async () => {
+    const lista = (await api.comercial.get("/localidades?activas=true")).json;
+    const manta = lista.find((l: { ciudad: string }) => l.ciudad === "Manta");
+    expect(manta).toMatchObject({ latitud: -0.9677, longitud: -80.7089 });
+    // Las del catálogo base (las que había al empezar); las creadas en estas pruebas no se ubicaron.
+    const base = lista.filter((l: { id: number }) => Object.values(ids).includes(l.id));
+    expect(base.length).toBe(40);
+    expect(base.every((l: { latitud: number | null }) => l.latitud != null)).toBe(true);
+  });
+
+  test("una localidad nueva guarda latitud y longitud, redondeadas a seis decimales", async () => {
+    const r = await api.gerencia.post("/localidades", {
+      ciudad: "Montecristi",
+      provincia: "Manabí",
+      pais: "Ecuador",
+      latitud: -1.045612345,
+      longitud: -80.658798765,
+    });
+    expect(r.status).toBe(201);
+    expect(r.json).toMatchObject({ latitud: -1.045612, longitud: -80.658799 });
+  });
+
+  test("la ubicación va completa y dentro del rango", async () => {
+    const media = await api.gerencia.post("/localidades", {
+      ciudad: "Jipijapa",
+      provincia: "Manabí",
+      pais: "Ecuador",
+      latitud: -1.35,
+    });
+    expect(media.json.error.codigo).toBe("UBICACION_INCOMPLETA");
+    const fuera = await api.gerencia.post("/localidades", {
+      ciudad: "Jipijapa",
+      provincia: "Manabí",
+      pais: "Ecuador",
+      latitud: -95,
+      longitud: -80.6,
+    });
+    expect(fuera.status).toBe(400);
+  });
+
+  test("la ruta sugerida trae sus paradas para dibujarla", async () => {
+    const r = await api.comercial.post("/expedientes", conLocalidades("Manta", "Cali"));
+    expect(r.json.rutaSugerida).toMatchObject({
+      origenId: ids.Manta,
+      destinoId: ids.Cali,
+      intermedioIds: [ids.Tulcán, ids.Rumichaca, ids.Ipiales],
+    });
+  });
+});

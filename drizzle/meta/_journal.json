@@ -36,6 +36,13 @@
       "when": 1793656409858,
       "tag": "0004_permisos",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1793656772834,
+      "tag": "0005_coordenadas",
+      "breakpoints": true
     }
   ]
 }

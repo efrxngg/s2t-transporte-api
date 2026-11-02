@@ -247,6 +247,9 @@ export class ExpedientesService {
       rutaSugerida: rutaSugerida && {
         id: rutaSugerida.id,
         nombre: rutaSugerida.nombre,
+        origenId: rutaSugerida.origenId,
+        intermedioIds: rutaSugerida.intermedioIds,
+        destinoId: rutaSugerida.destinoId,
         tramos: rutaSugerida.tramos,
         servicio: rutaSugerida.servicio,
         frontera: rutaSugerida.frontera,

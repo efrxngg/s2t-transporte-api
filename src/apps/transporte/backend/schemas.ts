@@ -45,6 +45,8 @@ export const Localidad = v.object({
   provincia: texto(80),
   pais: texto(60),
   tipo: v.optional(v.picklist(["CIUDAD", "FRONTERA"]), "CIUDAD"),
+  latitud: v.nullish(v.pipe(v.number(), v.minValue(-90), v.maxValue(90)), null),
+  longitud: v.nullish(v.pipe(v.number(), v.minValue(-180), v.maxValue(180)), null),
 });
 
 // Paradas del catálogo de localidades: el servicio sale de los países y la frontera, de las paradas.

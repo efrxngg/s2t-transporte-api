@@ -755,6 +755,20 @@ paths:
                     - FRONTERA
                   type: string
                   default: CIUDAD
+                latitud:
+                  anyOf:
+                    - type: number
+                      minimum: -90
+                      maximum: 90
+                    - type: "null"
+                  default: null
+                longitud:
+                  anyOf:
+                    - type: number
+                      minimum: -180
+                      maximum: 180
+                    - type: "null"
+                  default: null
               required:
                 - ciudad
                 - provincia
@@ -812,6 +826,20 @@ paths:
                   enum: *a1
                   type: string
                   default: CIUDAD
+                latitud:
+                  anyOf:
+                    - type: number
+                      minimum: -90
+                      maximum: 90
+                    - type: "null"
+                  default: null
+                longitud:
+                  anyOf:
+                    - type: number
+                      minimum: -180
+                      maximum: 180
+                    - type: "null"
+                  default: null
               required:
                 - ciudad
                 - provincia
