@@ -1,7 +1,9 @@
 # PRD – MVP Módulo de Transporte SCRUM2TRANS
 
-Oct 30, 2026 · @Efren · v1.5 del 02/11/2026
+Oct 30, 2026 · @Efren · v1.6 del 02/11/2026
 
+> **Cambios en la v1.6.** Toda la parametrización tiene alta, edición y desactivación con motivo (incluidas las clases de carga y los tipos de documento de cliente) y su propia auditoría. La auditoría se guarda en una tabla por dominio (parámetros y expedientes) con el registro antes y después en JSON. Gerencia administra toda la parametrización y cada sección avisa qué permiso falta cuando un rol solo puede consultarla (R15, R22, R26).
+>
 > **Cambios en la v1.5.** Cada localidad guarda sus coordenadas: al crearla se busca por nombre en OpenStreetMap, se marca con un clic en el mapa o se escriben. En la solicitud, «Ver en el mapa» muestra el origen, el destino y las paradas de la ruta autorizada (R32).
 >
 > **Cambios en la v1.4.** El catálogo de permisos se administra desde la consola y la API: se agregan permisos propios, se editan sus textos y se desactivan con motivo. Los del sistema conservan su código y los de seguridad no se desactivan (R16).
@@ -165,7 +167,7 @@ Son 26 requisitos imprescindibles (P0), 4 deseables (P1) y 10 futuros (P2) que c
 | R19 | Envío de la cotización en PDF por correo desde el sistema | El PDF sigue el formato de R27 con logo y número COT-TB; el envío queda en el expediente |
 | R20 | Registro de la aceptación del cliente con su correo o firma adjunta | La solicitud pasa a Cotizado aceptada y el adjunto queda en el expediente |
 | R21 | Exportar el tablero a Excel | El archivo trae las mismas columnas y filtros que se ven en pantalla |
-| R22 | Auditoría consultable de cambios en tarifas, roles y aprobaciones | Gerencia filtra por usuario, fecha y tipo de cambio |
+| R22 | Auditoría consultable de cambios, una tabla por dominio (parámetros y expedientes) con el registro antes y después | Gerencia filtra por dominio, registro, usuario y fecha y ve campo por campo qué cambió; quien consulta la parametrización ve su historial sin usuarios, roles ni permisos |
 
 **P2 · futuros, a tener en cuenta en el diseño**
 
@@ -228,7 +230,7 @@ El expediente es el centro: una solicitud abre un expediente, tiene una cotizaci
 | Usuario | Nombre, cédula, correo, cargo, estado | Roles |
 | Rol | Nombre, descripción | Permisos, Usuarios |
 | Permiso | Código, módulo, acción, descripción | Roles |
-| Auditoría | Usuario, acción, entidad, valor anterior y nuevo, fecha | Todas |
+| Auditoría (una por dominio: parámetros y expedientes) | Usuario, rol, acción, entidad e id, registro antes y después en JSON, fecha | Todas las de su dominio |
 | Transportista | Propio o tercero, RUC, permiso de operación, póliza, estado de calificación | Unidades, Choferes, Documentos |
 | Clase de carga | Nombre (general, frágil, paletizada, granel, refrigerada, peligrosa) | Tipos de equipo, Reglas de calificación, Solicitudes |
 | Recargo | Concepto y valor, como línea manual de la cotización | Tarifas, Cotizaciones |
