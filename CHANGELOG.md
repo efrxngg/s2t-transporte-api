@@ -2,6 +2,18 @@
 
 Formato de [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones con [SemVer](https://semver.org/lang/es/).
 
+## [0.5.0] - 2026-11-02
+
+### Añadido
+
+- Catálogo de permisos administrable: `POST /accesos/permisos` agrega permisos propios (código módulo.acción), `PUT /accesos/permisos/:codigo` edita módulo, acción y descripción, y `POST /accesos/permisos/:codigo/estado` los activa o desactiva con motivo. Todo queda en la auditoría (R16).
+- Al arrancar, la API agrega los permisos del sistema que falten en una base ya sembrada.
+
+### Cambiado
+
+- Un permiso desactivado deja de contar en los roles que lo tienen; un rol lo conserva, pero no se agrega a otro. `seguridad.usuarios` y `seguridad.roles` no se desactivan.
+- Migración 0004: los permisos existentes quedan marcados como del sistema.
+
 ## [0.4.0] - 2026-11-02
 
 ### Añadido
