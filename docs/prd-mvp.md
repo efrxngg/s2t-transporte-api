@@ -1,7 +1,9 @@
 # PRD – MVP Módulo de Transporte SCRUM2TRANS
 
-Oct 30, 2026 · @Efren · v1.2 del 01/11/2026
+Oct 30, 2026 · @Efren · v1.3 del 02/11/2026
 
+> **Cambios en la v1.3.** Las paradas intermedias de una ruta dejan de escribirse separadas por coma: se eligen en orden del catálogo de localidades, que ahora distingue ciudades y pasos de frontera. La frontera de la ruta sale de sus paradas y una localidad que falta se agrega desde el mismo buscador (R13, R32).
+>
 > **Cambios en la v1.2.** Origen y destino dejan de ser texto libre: se eligen de un catálogo de localidades (ciudad, provincia y país) y la pareja origen → destino propone la ruta autorizada, como las *lanes* de los TMS. El servicio se deduce de los países, la solicitud suma la dirección de entrega y una ciudad que no está en el catálogo se acepta y se cotiza como ruta especial (R03, R13, R32).
 >
 > **Cambios en la v1.1.** Se revisaron los formatos de la empresa (`docs/formatos/`) y se agregan cinco requisitos P0: cotización impresa según el formato 2 (R27), registro completo del conductor y su auxiliar (R28), registro completo de la unidad con tracto, remolque y contenedor (R29), registro de clientes con sus 9 documentos (R30) y archivo PDF o foto en cada documento (R31).
@@ -136,7 +138,7 @@ Son 26 requisitos imprescindibles (P0), 4 deseables (P1) y 10 futuros (P2) que c
 | R10 | Verificación | Evaluar cada chofer: categoría de licencia según tipo de unidad, vigencia, capacitación BASC y disponibilidad en la fecha | Cada chofer muestra Apto o Por confirmar con el dato que falta |
 | R11 | Aprobación | Aprobar o rechazar la solicitud | Solo se aprueba con unidad Cumple y chofer Apto; el rechazo exige motivo; se registra usuario y fecha |
 | R12 | Aprobación | Separación de funciones | Dado un usuario que creó la solicitud, cuando intenta aprobarla, entonces el sistema lo bloquea aunque tenga el permiso |
-| R13 | Parametrización | Rutas autorizadas: origen y destino del catálogo de localidades, tramos, frontera, distancia, tránsito, estado; el servicio sale de los países | Una ruta inactiva deja de aparecer en cotizaciones nuevas y sigue visible en las existentes; la cotización nueva parte de la ruta que une el origen y el destino de la solicitud |
+| R13 | Parametrización | Rutas autorizadas: origen, paradas intermedias en orden y destino del catálogo de localidades, distancia, tránsito, estado; el servicio sale de los países y la frontera, de las paradas que son paso de frontera | Una ruta internacional no se guarda sin un paso de frontera entre sus paradas; una parada no se repite; una ruta inactiva deja de aparecer en cotizaciones nuevas y sigue visible en las existentes; la cotización nueva parte de la ruta que une el origen y el destino de la solicitud |
 | R14 | Parametrización | Tarifas por ruta y tipo de vehículo | Solo Gerencia edita; cada cambio guarda valor anterior, usuario y fecha; aplica a cotizaciones nuevas |
 | R15 | Parametrización | Tipos de vehículo, unidades y choferes con documentos obligatorios configurables (obligatorio, solo internacional, días de alerta) | Un documento obligatorio vencido deja la unidad o el chofer como No cumple en la verificación |
 | R16 | Usuarios y roles | Usuarios (crear, editar, desactivar), roles, catálogo de permisos y asignación usuario · rol | Un usuario desactivado no entra y no se borra; sus permisos efectivos = suma de sus roles, con el rol de origen visible |
@@ -150,7 +152,7 @@ Son 26 requisitos imprescindibles (P0), 4 deseables (P1) y 10 futuros (P2) que c
 | R29 | Parametrización | Registro de la unidad según el formato 5: tracto (placa, marca, modelo, año, color, VIN, país de matrícula), remolque (placa, marca, tipo, año, país, habilitación) y contenedor si aplica (número, tipo, tara, capacidad, sello) | Cada parte se guarda por separado y la verificación sigue usando la capacidad real de la unidad |
 | R30 | Clientes | Registro del cliente según el formato 4 con sus 9 documentos (RUC, cédula del representante, certificaciones OEA/ISO/BASC, certificación bancaria, IESS, servicio básico, nombramiento, nómina de accionistas, formulario de calificación), con vencimiento y alerta | Un prospecto pasa a Registrado solo con los 9 documentos cargados y vigentes |
 | R31 | Documentos | Cada documento de unidad, chofer o cliente guarda su archivo (PDF o imagen) y la unidad guarda sus fotos | El archivo se descarga desde la ficha; solo se aceptan PDF, JPG o PNG de hasta 10 MB |
-| R32 | Parametrización | Catálogo de localidades (ciudad, provincia o departamento, país) con alta, edición y desactivación; búsqueda sin tildes al elegir; rutas recientes del cliente para elegir de un clic | No se repite una localidad; una inactiva deja de ofrecerse y las solicitudes y rutas que ya la usan la conservan; una ciudad fuera del catálogo se acepta en la solicitud y se cotiza como ruta especial |
+| R32 | Parametrización | Catálogo de localidades (nombre, provincia o departamento, país, tipo ciudad o paso de frontera) con alta, edición y desactivación, también desde el buscador al armar una ruta; búsqueda sin tildes al elegir; rutas recientes del cliente para elegir de un clic | No se repite una localidad; una inactiva deja de ofrecerse y las solicitudes y rutas que ya la usan la conservan; una ciudad fuera del catálogo se acepta en la solicitud y se cotiza como ruta especial |
 
 **P1 · deseables dentro del MVP**
 
@@ -206,11 +208,11 @@ El expediente es el centro: una solicitud abre un expediente, tiene una cotizaci
 | Entidad | Datos principales | Se relaciona con |
 | --- | --- | --- |
 | Expediente | Número, estado, fecha de apertura | Solicitud (1), Cotización (1), Asignación (0..1) |
-| Localidad | Ciudad, provincia o departamento, país, estado | Solicitudes (origen y destino), Rutas |
+| Localidad | Nombre, provincia o departamento, país, tipo (ciudad o paso de frontera), estado | Solicitudes (origen y destino), Rutas |
 | Solicitud | Canal, origen y destino (localidad o ciudad escrita), dirección de cargue y de entrega, exportador, tipo de carga, tonelaje, volumen, bultos, valor, fecha, condiciones, adjuntos | Cliente, Expediente, Usuario creador |
 | Cliente | Razón social, identificación, dirección, contacto, teléfono, correo, estado (prospecto o registrado) | Solicitudes, Documentos de cliente |
 | Cotización | Número COT-TB, ruta, tipo de vehículo, rubros, valor propuesto y ajustado, IVA, total, vigencia, forma de pago, tránsito, estado | Expediente, Ruta, Tipo de vehículo |
-| Ruta | Nombre, origen y destino (localidades), tramos, servicio, frontera, distancia, tránsito, estado | Localidades, Tarifas, Cotizaciones |
+| Ruta | Nombre, origen, paradas intermedias en orden y destino (localidades), servicio, frontera (de las paradas), distancia, tránsito, estado | Localidades, Tarifas, Cotizaciones |
 | Tarifa | Ruta, tipo de equipo, valor, vigencia desde y hasta, usuario | Ruta, Tipo de vehículo |
 | Tipo de vehículo | Carrocería, capacidad, volumen, cargas permitidas, habilitado internacional | Unidades, Requisitos de chofer |
 | Unidad | Tracto (placa, marca, modelo, año, color, VIN, país de matrícula), remolque (placa, marca, tipo, año, país, habilitación), contenedor (número, tipo, tara, capacidad, sello), flota, capacidad real, habilitación CAN, GPS | Tipo de vehículo, Transportista, Documentos, Fotos |
@@ -248,7 +250,7 @@ El sistema no espera a que la empresa defina cada regla: como en los TMS comerci
 
 | Problema | Cómo lo resuelven sistemas similares | Modelo propuesto | Valor inicial |
 | --- | --- | --- | --- |
-| Rutas no definidas | Los TMS trabajan con rutas origen–destino (lanes) entre localidades de un catálogo y con los equipos disponibles para cada una; la dirección exacta va aparte | Localidad = ciudad, provincia y país. Ruta = localidad de origen, localidad de destino, tramos ordenados, servicio (nacional o internacional), frontera, operación (propia, subcontratada o mixta). Una «ruta especial» permite cotizar fuera del catálogo con aprobación de Gerencia | Manta → Cali y Tulcán → Guayaquil, que están documentadas. Quito → Ipiales no se carga: es un modelo de formato de Provizcaino |
+| Rutas no definidas | Los TMS trabajan con rutas origen–destino (lanes) entre localidades de un catálogo y con los equipos disponibles para cada una; la dirección exacta va aparte | Localidad = ciudad o paso de frontera, con provincia y país. Ruta = localidad de origen, paradas ordenadas del mismo catálogo, localidad de destino, servicio (nacional o internacional), frontera, operación (propia, subcontratada o mixta). Una «ruta especial» permite cotizar fuera del catálogo con aprobación de Gerencia | Manta → Cali y Tulcán → Guayaquil, que están documentadas. Quito → Ipiales no se carga: es un modelo de formato de Provizcaino |
 | Tarifas incompletas | Cada tarifa define su unidad de cobro y sus condiciones (cliente, mercancía, lugar, equipo); el sistema descarta las que no coinciden y aplica la mejor. Los recargos se definen aparte y gana el nivel más específico | En el MVP, tarifa = ruta + tipo de equipo + valor + vigencia; sin tarifa vigente, valor manual con aprobación. Recargos como líneas manuales en la cotización. Tarifas por cliente, unidad de cobro, mínimos y recargos por nivel quedan para una fase siguiente | Manta → Cali, furgón cerrado, por viaje, USD 1.830 |
 | Capacidad de vehículos desconocida | La asignación se hace por tipo de equipo, capacidad de peso y disponibilidad | Tipo de equipo = carrocería, capacidad (kg), volumen (m³), clases de carga permitidas, habilitable para internacional. La unidad hereda del tipo y guarda su capacidad real. Clases de carga en catálogo: general, frágil, paletizada, granel, refrigerada, peligrosa | Furgón cerrado, plataforma y camión turbo, con capacidad obligatoria antes de usar la unidad |
 | Requisitos del chofer | Requisitos de calificación definidos como reglas, no como código | Regla por tipo de equipo y clase de carga: licencia mínima, documentos, capacitaciones y experiencia (opcional). Auxiliar obligatorio según horas de tránsito, como parámetro | Licencia tipo E para carga de más de 3,5 t; E1 si la carga es peligrosa, según la ANT |
