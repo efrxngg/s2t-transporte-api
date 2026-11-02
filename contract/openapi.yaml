@@ -632,11 +632,19 @@ paths:
     get:
       tags:
         - Accesos
-      summary: Consultar auditoría
+      summary: Consultar la auditoría de parámetros y expedientes
       operationId: getAuditoria
       parameters:
         - $ref: "#/components/parameters/XUser"
         - $ref: "#/components/parameters/XRole"
+        - name: dominio
+          in: query
+          required: false
+          schema:
+            enum: &a1
+              - PARAMETROS
+              - EXPEDIENTES
+            type: string
         - name: usuarioId
           in: query
           required: false
@@ -644,6 +652,75 @@ paths:
             type: string
             pattern: ^\d+$
         - name: entidad
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: entidadId
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: accion
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: desde
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+        - name: hasta
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+  /parametros/auditoria:
+    get:
+      tags:
+        - Accesos
+      summary: Auditoría de la parametrización
+      operationId: getParametrosAuditoria
+      parameters:
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+        - name: dominio
+          in: query
+          required: false
+          schema:
+            enum: *a1
+            type: string
+        - name: usuarioId
+          in: query
+          required: false
+          schema:
+            type: string
+            pattern: ^\d+$
+        - name: entidad
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: entidadId
           in: query
           required: false
           schema:
@@ -750,7 +827,7 @@ paths:
                   minLength: 1
                   maxLength: 60
                 tipo:
-                  enum: &a1
+                  enum: &a2
                     - CIUDAD
                     - FRONTERA
                   type: string
@@ -823,7 +900,7 @@ paths:
                   minLength: 1
                   maxLength: 60
                 tipo:
-                  enum: *a1
+                  enum: *a2
                   type: string
                   default: CIUDAD
                 latitud:
@@ -957,9 +1034,9 @@ paths:
                   items:
                     type: integer
                     minimum: 1
-                  default: &a2 []
+                  default: &a3 []
                 operacion:
-                  enum: &a3
+                  enum: &a4
                     - PROPIA
                     - SUBCONTRATADA
                     - MIXTA
@@ -1071,9 +1148,9 @@ paths:
                   items:
                     type: integer
                     minimum: 1
-                  default: *a2
+                  default: *a3
                 operacion:
-                  enum: *a3
+                  enum: *a4
                   type: string
                   default: PROPIA
                 distanciaKm:
@@ -1325,7 +1402,7 @@ paths:
     get:
       tags:
         - Flota
-      summary: Clases de carga
+      summary: Clases de carga (activas=true para elegir)
       operationId: getClasesCarga
       parameters:
         - $ref: "#/components/parameters/XUser"
@@ -1346,6 +1423,132 @@ paths:
           $ref: "#/components/responses/Error"
         "422":
           $ref: "#/components/responses/Error"
+    post:
+      tags:
+        - Flota
+      summary: Crear clase de carga
+      operationId: postClasesCarga
+      parameters:
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+      responses:
+        "201":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                nombre:
+                  type: string
+                  minLength: 1
+                  maxLength: 60
+              required:
+                - nombre
+  /clases-carga/{codigo}:
+    put:
+      tags:
+        - Flota
+      summary: Cambiar el nombre de la clase de carga
+      operationId: putClasesCargaCodigo
+      parameters:
+        - name: codigo
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                nombre:
+                  type: string
+                  minLength: 1
+                  maxLength: 60
+              required:
+                - nombre
+  /clases-carga/{codigo}/estado:
+    post:
+      tags:
+        - Flota
+      summary: Activar o desactivar clase de carga
+      operationId: postClasesCargaCodigoEstado
+      parameters:
+        - name: codigo
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+      responses:
+        "201":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                activo:
+                  type: boolean
+                motivo:
+                  type: string
+                  minLength: 1
+                  maxLength: 500
+              required:
+                - activo
+                - motivo
   /licencias:
     get:
       tags:
@@ -1583,7 +1786,7 @@ paths:
               type: object
               properties:
                 tipo:
-                  enum: &a4
+                  enum: &a5
                     - PROPIO
                     - TERCERO
                   type: string
@@ -1650,7 +1853,7 @@ paths:
               type: object
               properties:
                 tipo:
-                  enum: *a4
+                  enum: *a5
                   type: string
                 razonSocial:
                   type: string
@@ -1918,7 +2121,7 @@ paths:
                   default: null
                 gps:
                   anyOf:
-                    - enum: &a5
+                    - enum: &a6
                         - ACTIVO
                         - INACTIVO
                       type: string
@@ -2099,7 +2302,7 @@ paths:
                   default: null
                 gps:
                   anyOf:
-                    - enum: *a5
+                    - enum: *a6
                       type: string
                     - type: "null"
                   default: null
@@ -2167,7 +2370,7 @@ paths:
                   minLength: 1
                   maxLength: 160
                 tipoDocumento:
-                  enum: &a6
+                  enum: &a7
                     - CEDULA
                     - PASAPORTE
                     - OTRO
@@ -2280,7 +2483,7 @@ paths:
                   minLength: 1
                   maxLength: 160
                 tipoDocumento:
-                  enum: *a6
+                  enum: *a7
                   type: string
                   default: CEDULA
                 documento:
@@ -2772,7 +2975,7 @@ paths:
                   minLength: 1
                   maxLength: 120
                 aplicaA:
-                  enum: &a7
+                  enum: &a8
                     - UNIDAD
                     - CHOFER
                     - TRANSPORTISTA
@@ -2836,7 +3039,7 @@ paths:
                   minLength: 1
                   maxLength: 120
                 aplicaA:
-                  enum: *a7
+                  enum: *a8
                   type: string
                 obligatorio:
                   type: boolean
@@ -2937,7 +3140,7 @@ paths:
                   items:
                     type: integer
                     minimum: 1
-                  default: &a8 []
+                  default: &a9 []
                 auxiliarDesdeHoras:
                   anyOf:
                     - type: integer
@@ -3010,7 +3213,7 @@ paths:
                   items:
                     type: integer
                     minimum: 1
-                  default: *a8
+                  default: *a9
                 auxiliarDesdeHoras:
                   anyOf:
                     - type: integer
@@ -3802,7 +4005,7 @@ paths:
                       required:
                         - nuevo
                 canal:
-                  enum: &a9
+                  enum: &a10
                     - CORREO
                     - TELEFONO
                     - WHATSAPP
@@ -3810,7 +4013,7 @@ paths:
                   type: string
                 servicio:
                   anyOf:
-                    - enum: &a10
+                    - enum: &a11
                         - NACIONAL
                         - INTERNACIONAL
                       type: string
@@ -4049,11 +4252,11 @@ paths:
                       required:
                         - nuevo
                 canal:
-                  enum: *a9
+                  enum: *a10
                   type: string
                 servicio:
                   anyOf:
-                    - enum: *a10
+                    - enum: *a11
                       type: string
                     - type: "null"
                   default: null
@@ -4283,9 +4486,9 @@ paths:
                           type: array
                           items:
                             type: string
-                          default: &a11 []
+                          default: &a12 []
                         servicio:
-                          enum: *a10
+                          enum: *a11
                           type: string
                         frontera:
                           anyOf:
@@ -4333,7 +4536,7 @@ paths:
                       - descripcion
                       - cantidad
                       - valorUnitario
-                  default: &a12 []
+                  default: &a13 []
                 vigenciaDias:
                   anyOf:
                     - type: integer
@@ -4413,9 +4616,9 @@ paths:
                           type: array
                           items:
                             type: string
-                          default: *a11
+                          default: *a12
                         servicio:
-                          enum: *a10
+                          enum: *a11
                           type: string
                         frontera:
                           anyOf:
@@ -4463,7 +4666,7 @@ paths:
                       - descripcion
                       - cantidad
                       - valorUnitario
-                  default: *a12
+                  default: *a13
                 vigenciaDias:
                   anyOf:
                     - type: integer

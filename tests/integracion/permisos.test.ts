@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, test } from "bun:test";
 import { eq } from "drizzle-orm";
 import { AccesosService } from "../../src/Contexts/Parametros/Accesos/application/AccesosService";
 import { Auditoria } from "../../src/Contexts/Shared/application/Auditoria";
-import { permisos } from "../../src/Contexts/Shared/infrastructure/persistence/schema";
+import { parAuditoria, permisos } from "../../src/Contexts/Shared/infrastructure/persistence/schema";
 import { crearApiDePrueba } from "../helpers";
 
 let api: Awaited<ReturnType<typeof crearApiDePrueba>>;
@@ -109,7 +109,10 @@ describe("Catálogo de permisos administrable", () => {
 
   test("al arrancar se agregan los permisos del sistema que falten en la base", async () => {
     await api.db.delete(permisos).where(eq(permisos.codigo, "tablero.ver_todo"));
-    const { agregados } = await new AccesosService(api.db, new Auditoria(api.db)).sincronizarCatalogo();
+    const { agregados } = await new AccesosService(
+      api.db,
+      new Auditoria(api.db, parAuditoria, "PARAMETROS"),
+    ).sincronizarCatalogo();
     expect(agregados).toEqual(["tablero.ver_todo"]);
     const [fila] = await api.db.select().from(permisos).where(eq(permisos.codigo, "tablero.ver_todo"));
     expect(fila).toMatchObject({ sistema: true, activo: true });

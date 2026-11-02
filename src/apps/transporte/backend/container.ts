@@ -13,29 +13,33 @@ import { TarifasService } from "../../../Contexts/Parametros/Tarifas/application
 import { Auditoria } from "../../../Contexts/Shared/application/Auditoria";
 import type { AlmacenAdjuntos } from "../../../Contexts/Shared/infrastructure/AlmacenAdjuntos";
 import type { Db } from "../../../Contexts/Shared/infrastructure/persistence/db";
+import { expAuditoria, parAuditoria } from "../../../Contexts/Shared/infrastructure/persistence/schema";
 
 export function crearContenedor(db: Db, almacen: AlmacenAdjuntos) {
-  const auditoria = new Auditoria(db);
+  // Una auditoría por dominio, cada una en su tabla.
+  const auditoriaParametros = new Auditoria(db, parAuditoria, "PARAMETROS");
+  const auditoriaExpedientes = new Auditoria(db, expAuditoria, "EXPEDIENTES");
 
-  const accesos = new AccesosService(db, auditoria);
-  const localidades = new LocalidadesService(db, auditoria);
-  const rutas = new RutasService(db, auditoria, localidades);
-  const tarifas = new TarifasService(db, auditoria);
-  const flota = new FlotaService(db, auditoria, almacen);
+  const accesos = new AccesosService(db, auditoriaParametros);
+  const localidades = new LocalidadesService(db, auditoriaParametros);
+  const rutas = new RutasService(db, auditoriaParametros, localidades);
+  const tarifas = new TarifasService(db, auditoriaParametros);
+  const flota = new FlotaService(db, auditoriaParametros, almacen);
   const parametros = new ParametrosFacade(rutas, tarifas, flota, accesos, localidades);
 
-  const clientes = new ClientesService(db, auditoria, parametros, almacen);
-  const expedientes = new ExpedientesService(db, auditoria, clientes, parametros, almacen);
-  const cotizaciones = new CotizacionesService(db, auditoria, expedientes, parametros, async (actor) => {
+  const clientes = new ClientesService(db, auditoriaExpedientes, parametros, almacen);
+  const expedientes = new ExpedientesService(db, auditoriaExpedientes, clientes, parametros, almacen);
+  const cotizaciones = new CotizacionesService(db, auditoriaExpedientes, expedientes, parametros, async (actor) => {
     if (!actor.rol) return new Set();
     return new Set((await accesos.contexto(actor.usuarioId, actor.rol)).permisos);
   });
-  const verificacion = new VerificacionService(db, auditoria, expedientes, parametros);
-  const aprobacion = new AprobacionService(db, auditoria, expedientes, verificacion);
+  const verificacion = new VerificacionService(db, auditoriaExpedientes, expedientes, parametros);
+  const aprobacion = new AprobacionService(db, auditoriaExpedientes, expedientes, verificacion);
   const tablero = new TableroService(db, parametros, clientes);
 
   return {
-    auditoria,
+    auditoriaParametros,
+    auditoriaExpedientes,
     accesos,
     localidades,
     rutas,

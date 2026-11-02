@@ -4,6 +4,13 @@ import { documentador } from "../controllers/contrato";
 import { archivoDeFormulario, descarga, type Env, idParam } from "../controllers/http";
 import * as S from "../schemas";
 
+const ENTIDADES_DE_ACCESOS = ["usuario", "rol", "permiso"];
+
+async function conNombres<T extends { usuarioId: number }>(k: Contenedor, filas: T[]) {
+  const nombres = await k.accesos.nombres(filas.map((f) => f.usuarioId));
+  return filas.map((f) => ({ ...f, usuario: nombres.get(f.usuarioId) ?? `#${f.usuarioId}` }));
+}
+
 export function rutasDeAccesos(app: Hono<Env>, k: Contenedor) {
   const d = documentador("Accesos");
 
@@ -79,12 +86,30 @@ export function rutasDeAccesos(app: Hono<Env>, k: Contenedor) {
       return c.json(await k.accesos.cambiarEstadoPermiso(c.get("actor"), c.req.param("codigo"), activo, motivo));
     },
   );
-  app.get("/auditoria", d.query("get", "/auditoria", "Consultar auditoría", S.ConsultaAuditoria), async (c) => {
-    const filtro = c.req.valid("query");
-    const filas = await k.auditoria.consultar(filtro);
-    const nombres = await k.accesos.nombres(filas.map((f) => f.usuarioId));
-    return c.json(filas.map((f) => ({ ...f, usuario: nombres.get(f.usuarioId) ?? `#${f.usuarioId}` })));
-  });
+  // Auditoría de los dos dominios (o de uno, con dominio), de la más reciente a la más antigua.
+  app.get(
+    "/auditoria",
+    d.query("get", "/auditoria", "Consultar la auditoría de parámetros y expedientes", S.ConsultaAuditoria),
+    async (c) => {
+      const { dominio, ...filtro } = c.req.valid("query");
+      const fuentes = [k.auditoriaParametros, k.auditoriaExpedientes].filter((a) => !dominio || a.dominio === dominio);
+      const filas = (await Promise.all(fuentes.map((a) => a.consultar(filtro))))
+        .flat()
+        .sort((x, y) => y.fecha.localeCompare(x.fecha))
+        .slice(0, 500);
+      return c.json(await conNombres(k, filas));
+    },
+  );
+  // Auditoría de la parametrización: el dominio de parámetros sin usuarios, roles ni permisos.
+  app.get(
+    "/parametros/auditoria",
+    d.query("get", "/parametros/auditoria", "Auditoría de la parametrización", S.ConsultaAuditoria),
+    async (c) => {
+      const { dominio: _, ...filtro } = c.req.valid("query");
+      const filas = await k.auditoriaParametros.consultar({ ...filtro, excluirEntidades: ENTIDADES_DE_ACCESOS });
+      return c.json(await conNombres(k, filas));
+    },
+  );
 }
 
 export function rutasDeParametros(app: Hono<Env>, k: Contenedor) {
@@ -164,8 +189,25 @@ export function rutasDeParametros(app: Hono<Env>, k: Contenedor) {
 
   const f = documentador("Flota");
 
-  app.get("/clases-carga", f.op("get", "/clases-carga", "Clases de carga"), async (c) =>
-    c.json(await k.flota.clasesCarga()),
+  app.get("/clases-carga", f.op("get", "/clases-carga", "Clases de carga (activas=true para elegir)"), async (c) =>
+    c.json(await k.flota.clasesCarga(c.req.query("activas") === "true")),
+  );
+  app.post("/clases-carga", f.json("post", "/clases-carga", "Crear clase de carga", S.ClaseCarga), async (c) =>
+    c.json(await k.flota.crearClaseCarga(c.get("actor"), c.req.valid("json").nombre), 201),
+  );
+  app.put(
+    "/clases-carga/:codigo",
+    f.json("put", "/clases-carga/:codigo", "Cambiar el nombre de la clase de carga", S.ClaseCarga),
+    async (c) =>
+      c.json(await k.flota.editarClaseCarga(c.get("actor"), c.req.param("codigo"), c.req.valid("json").nombre)),
+  );
+  app.post(
+    "/clases-carga/:codigo/estado",
+    f.json("post", "/clases-carga/:codigo/estado", "Activar o desactivar clase de carga", S.CambioEstado),
+    async (c) => {
+      const { activo, motivo } = c.req.valid("json");
+      return c.json(await k.flota.cambiarEstadoClaseCarga(c.get("actor"), c.req.param("codigo"), activo, motivo));
+    },
   );
   app.get("/licencias", f.op("get", "/licencias", "Categorías de licencia, de menor a mayor"), (c) =>
     c.json(k.flota.categoriasLicencia()),

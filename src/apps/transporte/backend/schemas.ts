@@ -72,6 +72,8 @@ export const Impuesto = v.object({ porcentaje: decimalOpcional });
 
 // ---------- Flota ----------
 
+export const ClaseCarga = v.object({ nombre: texto(60) });
+
 export const TipoVehiculo = v.object({
   nombre: texto(120),
   carroceria: texto(80),
@@ -246,8 +248,10 @@ export const ConsultaTablero = v.object({
 });
 
 export const ConsultaAuditoria = v.object({
+  dominio: v.optional(v.picklist(["PARAMETROS", "EXPEDIENTES"])),
   usuarioId: v.optional(v.pipe(v.string(), v.regex(/^\d+$/), v.transform(Number))),
   entidad: v.optional(v.string()),
+  entidadId: v.optional(v.string()),
   accion: v.optional(v.string()),
   desde: v.optional(fecha),
   hasta: v.optional(fecha),

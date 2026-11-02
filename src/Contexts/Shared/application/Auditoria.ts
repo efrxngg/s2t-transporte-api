@@ -1,20 +1,30 @@
-import { and, desc, eq, gte, like, lte, type SQL } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, like, lte, not, type SQL } from "drizzle-orm";
 import type { Actor } from "../domain/Actor";
 import { ahora, sumarDias } from "../domain/Fecha";
-import { auditoria } from "../infrastructure/persistence/auditoria.schema";
+import type { TablaAuditoria } from "../infrastructure/persistence/auditoria.schema";
 import type { DbOTx } from "../infrastructure/persistence/db";
 
 export type FiltroAuditoria = {
   usuarioId?: number;
   entidad?: string;
+  entidadId?: string;
   accion?: string;
   desde?: string;
   hasta?: string;
+  /** Entidades que no se listan (p. ej. usuarios y roles en la auditoría de parametrización). */
+  excluirEntidades?: string[];
 };
 
-/** Registro de quién y cuándo crea, aprueba, rechaza o cambia tarifas, roles y permisos. */
+/**
+ * Auditoría de un dominio: quién y cuándo cambió qué, con el registro antes y después en JSON.
+ * Cada bounded context escribe en su propia tabla (par_auditoria, exp_auditoria).
+ */
 export class Auditoria {
-  constructor(private readonly db: DbOTx) {}
+  constructor(
+    private readonly db: DbOTx,
+    private readonly tabla: TablaAuditoria,
+    readonly dominio: "PARAMETROS" | "EXPEDIENTES",
+  ) {}
 
   async registrar(
     db: DbOTx,
@@ -22,34 +32,38 @@ export class Auditoria {
     accion: string,
     entidad: string,
     entidadId: string | number,
-    valorAnterior: unknown,
-    valorNuevo: unknown,
+    antes: unknown,
+    despues: unknown,
   ): Promise<void> {
-    await db.insert(auditoria).values({
+    await db.insert(this.tabla).values({
       usuarioId: actor.usuarioId,
       rol: actor.rol,
       accion,
       entidad,
       entidadId: String(entidadId),
-      valorAnterior: valorAnterior ?? null,
-      valorNuevo: valorNuevo ?? null,
+      antes: antes ?? null,
+      despues: despues ?? null,
       fecha: ahora(),
     });
   }
 
   async consultar(filtro: FiltroAuditoria, limite = 500) {
+    const t = this.tabla;
     const condiciones: SQL[] = [];
-    if (filtro.usuarioId) condiciones.push(eq(auditoria.usuarioId, filtro.usuarioId));
-    if (filtro.entidad) condiciones.push(eq(auditoria.entidad, filtro.entidad));
-    if (filtro.accion) condiciones.push(like(auditoria.accion, `${filtro.accion}%`));
+    if (filtro.usuarioId) condiciones.push(eq(t.usuarioId, filtro.usuarioId));
+    if (filtro.entidad) condiciones.push(eq(t.entidad, filtro.entidad));
+    if (filtro.entidadId) condiciones.push(eq(t.entidadId, filtro.entidadId));
+    if (filtro.accion) condiciones.push(like(t.accion, `${filtro.accion}%`));
+    if (filtro.excluirEntidades?.length) condiciones.push(not(inArray(t.entidad, filtro.excluirEntidades)));
     // Los filtros son días de Ecuador (UTC-5); la fecha se guarda en UTC.
-    if (filtro.desde) condiciones.push(gte(auditoria.fecha, `${filtro.desde}T05:00:00.000Z`));
-    if (filtro.hasta) condiciones.push(lte(auditoria.fecha, `${sumarDias(filtro.hasta, 1)}T04:59:59.999Z`));
-    return this.db
+    if (filtro.desde) condiciones.push(gte(t.fecha, `${filtro.desde}T05:00:00.000Z`));
+    if (filtro.hasta) condiciones.push(lte(t.fecha, `${sumarDias(filtro.hasta, 1)}T04:59:59.999Z`));
+    const filas = await this.db
       .select()
-      .from(auditoria)
+      .from(t)
       .where(condiciones.length ? and(...condiciones) : undefined)
-      .orderBy(desc(auditoria.id))
+      .orderBy(desc(t.id))
       .limit(limite);
+    return filas.map((f) => ({ ...f, dominio: this.dominio }));
   }
 }

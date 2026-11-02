@@ -1,4 +1,5 @@
 import { index, integer, primaryKey, real, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import { tablaAuditoria } from "../../../Shared/infrastructure/persistence/auditoria.schema";
 
 // Tablas del módulo de parámetros. Expedientes no las lee directo: usa ParametrosFacade.
 
@@ -13,6 +14,9 @@ const desactivacion = {
   estadoCambiadoPor: integer("estado_cambiado_por"),
   estadoCambiadoEn: text("estado_cambiado_en"),
 };
+
+/** Auditoría del dominio de parámetros: accesos, localidades, rutas, tarifas y flota. */
+export const parAuditoria = tablaAuditoria("par_auditoria");
 
 // ---------- Accesos ----------
 
@@ -153,6 +157,8 @@ export const clasesCarga = sqliteTable("par_clases_carga", {
   codigo: text("codigo").primaryKey(),
   nombre: text("nombre").notNull(),
   orden: integer("orden").notNull(),
+  ...auditoriaCambio,
+  ...desactivacion,
 });
 
 export const tiposVehiculo = sqliteTable("par_tipos_vehiculo", {

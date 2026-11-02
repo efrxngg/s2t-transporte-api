@@ -43,6 +43,27 @@
       "when": 1793656772834,
       "tag": "0005_coordenadas",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1793660314046,
+      "tag": "0006_clases_carga",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1793660372541,
+      "tag": "0007_auditoria_por_dominio",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1793660382119,
+      "tag": "0008_sin_auditoria_unica",
+      "breakpoints": true
     }
   ]
 }

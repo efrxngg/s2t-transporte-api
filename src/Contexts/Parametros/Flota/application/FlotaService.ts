@@ -1,4 +1,4 @@
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, max } from "drizzle-orm";
 import type { Auditoria } from "../../../Shared/application/Auditoria";
 import type { Actor } from "../../../Shared/domain/Actor";
 import { type ArchivoSubido, validarArchivo } from "../../../Shared/domain/Archivo";
@@ -121,8 +121,83 @@ export class FlotaService {
 
   // ---------- Catálogos ----------
 
-  clasesCarga() {
-    return this.db.select().from(clasesCarga).orderBy(asc(clasesCarga.orden));
+  clasesCarga(soloActivas = false) {
+    return this.db
+      .select()
+      .from(clasesCarga)
+      .where(soloActivas ? eq(clasesCarga.activo, true) : undefined)
+      .orderBy(asc(clasesCarga.orden));
+  }
+
+  /** El código sale del nombre («Carga refrigerada» → CARGA_REFRIGERADA) y no cambia después. */
+  async crearClaseCarga(actor: Actor, nombre: string) {
+    const limpio = nombre.trim();
+    const codigo = limpio
+      .normalize("NFD")
+      .replace(/\p{Diacritic}/gu, "")
+      .toUpperCase()
+      .replace(/[^A-Z0-9]+/g, "_")
+      .replace(/^_+|_+$/g, "");
+    if (!codigo) throw new ReglaIncumplida("Escriba el nombre de la clase de carga", "NOMBRE_OBLIGATORIO");
+    const [repetida] = await this.db.select().from(clasesCarga).where(eq(clasesCarga.codigo, codigo));
+    if (repetida) throw new Conflicto(`Ya existe la clase de carga ${repetida.nombre}`, "CLASE_DUPLICADA");
+    const [{ ultimo } = { ultimo: 0 }] = await this.db.select({ ultimo: max(clasesCarga.orden) }).from(clasesCarga);
+    return this.db.transaction(async (tx) => {
+      const [fila] = await tx
+        .insert(clasesCarga)
+        .values({
+          codigo,
+          nombre: limpio,
+          orden: (ultimo ?? 0) + 1,
+          actualizadoPor: actor.usuarioId,
+          actualizadoEn: ahora(),
+        })
+        .returning();
+      await this.auditoria.registrar(tx, actor, "clase_carga.crear", "clase_carga", codigo, null, fila);
+      return fila;
+    });
+  }
+
+  async editarClaseCarga(actor: Actor, codigo: string, nombre: string) {
+    const anterior = await this.claseCarga(codigo);
+    return this.db.transaction(async (tx) => {
+      const [fila] = await tx
+        .update(clasesCarga)
+        .set({ nombre: nombre.trim(), actualizadoPor: actor.usuarioId, actualizadoEn: ahora() })
+        .where(eq(clasesCarga.codigo, codigo))
+        .returning();
+      await this.auditoria.registrar(tx, actor, "clase_carga.editar", "clase_carga", codigo, anterior, fila);
+      return fila;
+    });
+  }
+
+  /** Una clase inactiva deja de ofrecerse en solicitudes, tipos de vehículo y reglas nuevas. */
+  async cambiarEstadoClaseCarga(actor: Actor, codigo: string, activo: boolean, motivo: string) {
+    const anterior = await this.claseCarga(codigo);
+    if (!motivo.trim()) throw new ReglaIncumplida("El motivo es obligatorio", "MOTIVO_OBLIGATORIO");
+    return this.db.transaction(async (tx) => {
+      const [fila] = await tx
+        .update(clasesCarga)
+        .set({ activo, motivoEstado: motivo, estadoCambiadoPor: actor.usuarioId, estadoCambiadoEn: ahora() })
+        .where(eq(clasesCarga.codigo, codigo))
+        .returning();
+      await this.auditoria.registrar(
+        tx,
+        actor,
+        activo ? "clase_carga.activar" : "clase_carga.desactivar",
+        "clase_carga",
+        codigo,
+        anterior,
+        fila,
+      );
+      return fila;
+    });
+  }
+
+  private async claseCarga(codigo: string) {
+    const [fila] = await this.db.select().from(clasesCarga).where(eq(clasesCarga.codigo, codigo));
+    if (!fila) throw new NoEncontrado("Clase de carga", codigo);
+    return fila;
   }
 
   categoriasLicencia() {

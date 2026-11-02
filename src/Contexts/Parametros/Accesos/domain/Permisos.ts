@@ -79,7 +79,7 @@ export const PERMISOS_POR_ROL: Record<string, { nombre: string; descripcion: str
   },
   GERENCIA: {
     nombre: "Gerencia",
-    descripcion: "Aprueba tarifas y administra usuarios y roles",
+    descripcion: "Aprueba tarifas, administra la parametrización y los usuarios y roles",
     permisos: [
       "tablero.ver_todo",
       "solicitud.ver",
@@ -91,6 +91,7 @@ export const PERMISOS_POR_ROL: Record<string, { nombre: string; descripcion: str
       "param.tarifas.ver",
       "param.tarifas.editar",
       "param.operacion.ver",
+      "param.operacion.editar",
       "seguridad.usuarios",
       "seguridad.roles",
     ],

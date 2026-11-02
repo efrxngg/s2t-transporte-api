@@ -296,9 +296,11 @@ export class ExpedientesService {
     if (datos.valorMercancia != null && dec(datos.valorMercancia).isNegative()) {
       throw new ReglaIncumplida("El valor de la mercancía no puede ser negativo");
     }
-    const clases = await this.parametros.clasesCarga();
-    if (!clases.some((c) => c.codigo === datos.claseCarga)) {
-      throw new ReglaIncumplida(`Clase de carga desconocida: ${datos.claseCarga}`, "CLASE_INVALIDA");
+    // Una clase desactivada se conserva en la solicitud que ya la tenía, pero no se elige de nuevo.
+    const clase = (await this.parametros.clasesCarga()).find((c) => c.codigo === datos.claseCarga);
+    if (!clase) throw new ReglaIncumplida(`Clase de carga desconocida: ${datos.claseCarga}`, "CLASE_INVALIDA");
+    if (!clase.activo && anterior?.claseCarga !== datos.claseCarga) {
+      throw new ReglaIncumplida(`La clase de carga ${clase.nombre} no está activa`, "CLASE_INACTIVA");
     }
     return datos;
   }

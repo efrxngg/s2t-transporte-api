@@ -1,7 +1,11 @@
 import { index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import { tablaAuditoria } from "../../../Shared/infrastructure/persistence/auditoria.schema";
 
 // Tablas del módulo de expedientes. Los ids de rutas, unidades, choferes y usuarios
 // apuntan al módulo de parámetros sin llave foránea: cada módulo es dueño de sus tablas.
+
+/** Auditoría del dominio de expedientes: clientes, solicitudes, cotizaciones, verificación y aprobación. */
+export const expAuditoria = tablaAuditoria("exp_auditoria");
 
 export const secuencias = sqliteTable("exp_secuencias", {
   clave: text("clave").primaryKey(),
