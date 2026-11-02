@@ -22,6 +22,10 @@ export const permisos = sqliteTable("par_permisos", {
   accion: text("accion").notNull(),
   descripcion: text("descripcion").notNull(),
   orden: integer("orden").notNull(),
+  // true = lo exige el código (CATALOGO_PERMISOS); false = creado desde la consola.
+  sistema: integer("sistema", { mode: "boolean" }).notNull().default(false),
+  ...auditoriaCambio,
+  ...desactivacion,
 });
 
 export const roles = sqliteTable("par_roles", {

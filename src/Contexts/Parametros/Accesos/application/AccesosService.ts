@@ -1,12 +1,18 @@
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray, max } from "drizzle-orm";
 import type { Auditoria } from "../../../Shared/application/Auditoria";
 import type { Actor } from "../../../Shared/domain/Actor";
 import { Conflicto, NoEncontrado, Prohibido, ReglaIncumplida } from "../../../Shared/domain/errors";
 import { ahora } from "../../../Shared/domain/Fecha";
 import type { Db, Tx } from "../../../Shared/infrastructure/persistence/db";
 import { permisos, roles, rolPermisos, usuarioRoles, usuarios } from "../../Shared/infrastructure/schema";
-import { tieneConflictoDeFunciones } from "../domain/Permisos";
+import {
+  CATALOGO_PERMISOS,
+  FORMATO_CODIGO_PERMISO,
+  PERMISOS_PROTEGIDOS,
+  tieneConflictoDeFunciones,
+} from "../domain/Permisos";
 
+export type DatosPermiso = { modulo: string; accion: string; descripcion: string };
 export type DatosUsuario = { nombre: string; cedula: string; correo: string; cargo: string };
 export type DatosRol = { codigo?: string; nombre: string; descripcion: string; permisos: string[] };
 
@@ -15,6 +21,113 @@ export class AccesosService {
     private readonly db: Db,
     private readonly auditoria: Auditoria,
   ) {}
+
+  /**
+   * Agrega los permisos del sistema que falten en una base ya sembrada (los que trae una versión
+   * nueva) y marca como del sistema los que el código exige. No toca los creados en la consola.
+   */
+  async sincronizarCatalogo() {
+    const existentes = await this.db.select({ codigo: permisos.codigo, sistema: permisos.sistema }).from(permisos);
+    if (!existentes.length) return { agregados: [] as string[] };
+    const [{ ultimo } = { ultimo: 0 }] = await this.db.select({ ultimo: max(permisos.orden) }).from(permisos);
+    let orden = ultimo ?? 0;
+    const agregados: string[] = [];
+    for (const [codigo, modulo, accion, descripcion] of CATALOGO_PERMISOS) {
+      const fila = existentes.find((p) => p.codigo === codigo);
+      if (!fila) {
+        await this.db.insert(permisos).values({ codigo, modulo, accion, descripcion, orden: ++orden, sistema: true });
+        agregados.push(codigo);
+      } else if (!fila.sistema) {
+        await this.db.update(permisos).set({ sistema: true }).where(eq(permisos.codigo, codigo));
+      }
+    }
+    return { agregados };
+  }
+
+  async crearPermiso(actor: Actor, codigo: string, datos: DatosPermiso) {
+    const limpio = codigo.trim().toLowerCase();
+    if (!FORMATO_CODIGO_PERMISO.test(limpio)) {
+      throw new ReglaIncumplida(
+        "El código va en minúsculas con módulo y acción separados por punto, por ejemplo flota.exportar",
+        "CODIGO_INVALIDO",
+      );
+    }
+    const [repetido] = await this.db
+      .select({ codigo: permisos.codigo })
+      .from(permisos)
+      .where(eq(permisos.codigo, limpio));
+    if (repetido) throw new Conflicto(`Ya existe el permiso ${limpio}`, "PERMISO_DUPLICADO");
+    const [{ ultimo } = { ultimo: 0 }] = await this.db.select({ ultimo: max(permisos.orden) }).from(permisos);
+    return this.db.transaction(async (tx) => {
+      const [fila] = await tx
+        .insert(permisos)
+        .values({
+          codigo: limpio,
+          ...datos,
+          orden: (ultimo ?? 0) + 1,
+          sistema: false,
+          actualizadoPor: actor.usuarioId,
+          actualizadoEn: ahora(),
+        })
+        .returning();
+      await this.auditoria.registrar(tx, actor, "permiso.crear", "permiso", limpio, null, { codigo: limpio, ...datos });
+      return fila;
+    });
+  }
+
+  /** El código no cambia: los roles y el código del sistema lo usan como llave. */
+  async editarPermiso(actor: Actor, codigo: string, datos: DatosPermiso) {
+    const anterior = await this.permiso(codigo);
+    return this.db.transaction(async (tx) => {
+      const [fila] = await tx
+        .update(permisos)
+        .set({ ...datos, actualizadoPor: actor.usuarioId, actualizadoEn: ahora() })
+        .where(eq(permisos.codigo, codigo))
+        .returning();
+      await this.auditoria.registrar(
+        tx,
+        actor,
+        "permiso.editar",
+        "permiso",
+        codigo,
+        { modulo: anterior.modulo, accion: anterior.accion, descripcion: anterior.descripcion },
+        datos,
+      );
+      return fila;
+    });
+  }
+
+  /**
+   * Un permiso desactivado deja de contar en los roles que lo tienen: nadie puede hacer esa
+   * acción hasta reactivarlo. Los permisos de seguridad no se desactivan.
+   */
+  async cambiarEstadoPermiso(actor: Actor, codigo: string, activo: boolean, motivo: string) {
+    const anterior = await this.permiso(codigo);
+    if (!motivo.trim()) throw new ReglaIncumplida("El motivo es obligatorio", "MOTIVO_OBLIGATORIO");
+    if (!activo && PERMISOS_PROTEGIDOS.includes(codigo)) {
+      throw new ReglaIncumplida(
+        `El permiso ${codigo} no se desactiva: sin él nadie podría administrar usuarios y roles`,
+        "PERMISO_PROTEGIDO",
+      );
+    }
+    return this.db.transaction(async (tx) => {
+      const [fila] = await tx
+        .update(permisos)
+        .set({ activo, motivoEstado: motivo, estadoCambiadoPor: actor.usuarioId, estadoCambiadoEn: ahora() })
+        .where(eq(permisos.codigo, codigo))
+        .returning();
+      await this.auditoria.registrar(
+        tx,
+        actor,
+        activo ? "permiso.activar" : "permiso.desactivar",
+        "permiso",
+        codigo,
+        { activo: anterior.activo },
+        { activo, motivo },
+      );
+      return fila;
+    });
+  }
 
   async catalogo() {
     const lista = await this.db.select().from(permisos).orderBy(asc(permisos.orden));
@@ -47,7 +160,7 @@ export class AccesosService {
       .replace(/[^A-Z0-9]+/g, "_");
     const existe = await this.db.select({ id: roles.id }).from(roles).where(eq(roles.codigo, codigo));
     if (existe.length) throw new Conflicto(`Ya existe el rol ${codigo}`);
-    await this.validarPermisos(datos.permisos);
+    await this.validarPermisos(datos.permisos, []);
     return this.db.transaction(async (tx) => {
       const [rol] = await tx
         .insert(roles)
@@ -71,10 +184,10 @@ export class AccesosService {
   async editarRol(actor: Actor, id: number, datos: DatosRol) {
     const [rol] = await this.db.select().from(roles).where(eq(roles.id, id));
     if (!rol) throw new NoEncontrado("Rol", id);
-    await this.validarPermisos(datos.permisos);
     const anteriores = (await this.db.select().from(rolPermisos).where(eq(rolPermisos.rolId, id))).map(
       (x) => x.permiso,
     );
+    await this.validarPermisos(datos.permisos, anteriores);
     await this.db.transaction(async (tx) => {
       await tx
         .update(roles)
@@ -108,7 +221,12 @@ export class AccesosService {
     const lista = await this.db.select().from(usuarios).orderBy(asc(usuarios.nombre));
     const rolesList = await this.listarRoles();
     const ur = await this.db.select().from(usuarioRoles);
-    const catalogo = await this.db.select().from(permisos).orderBy(asc(permisos.orden));
+    // Un permiso desactivado no cuenta aunque el rol lo tenga marcado.
+    const catalogo = await this.db
+      .select()
+      .from(permisos)
+      .where(eq(permisos.activo, true))
+      .orderBy(asc(permisos.orden));
     return lista.map((u) => {
       const susRoles = rolesList.filter((r) => ur.some((x) => x.usuarioId === u.id && x.rolId === r.id));
       const efectivos = catalogo
@@ -148,7 +266,11 @@ export class AccesosService {
       .where(eq(usuarioRoles.usuarioId, usuarioId))
       .then((filas) => filas.filter((r) => r.codigo === rolCodigo));
     if (!rol) throw new Prohibido(`El usuario no tiene el rol ${rolCodigo}`, "ROL_NO_ASIGNADO");
-    const lista = await this.db.select().from(rolPermisos).where(eq(rolPermisos.rolId, rol.id));
+    const lista = await this.db
+      .select({ permiso: rolPermisos.permiso })
+      .from(rolPermisos)
+      .innerJoin(permisos, eq(permisos.codigo, rolPermisos.permiso))
+      .where(and(eq(rolPermisos.rolId, rol.id), eq(permisos.activo, true)));
     return {
       usuario: { id: usuario.id, nombre: usuario.nombre, cargo: usuario.cargo, correo: usuario.correo },
       rol,
@@ -306,13 +428,24 @@ export class AccesosService {
     if (existentes.length !== new Set(rolIds).size) throw new ReglaIncumplida("Hay roles que no existen");
   }
 
-  private async validarPermisos(codigos: string[]) {
+  /** Un rol conserva un permiso que luego se desactivó; agregarlo de nuevo, no. */
+  private async validarPermisos(codigos: string[], anteriores: string[]) {
     if (!codigos.length) return;
     const existentes = await this.db
-      .select({ codigo: permisos.codigo })
+      .select({ codigo: permisos.codigo, activo: permisos.activo })
       .from(permisos)
       .where(inArray(permisos.codigo, codigos));
     if (existentes.length !== new Set(codigos).size)
       throw new ReglaIncumplida("Hay permisos que no existen en el catálogo");
+    const inactivos = existentes.filter((p) => !p.activo && !anteriores.includes(p.codigo)).map((p) => p.codigo);
+    if (inactivos.length) {
+      throw new ReglaIncumplida(`Permisos desactivados: ${inactivos.join(", ")}`, "PERMISO_INACTIVO");
+    }
+  }
+
+  private async permiso(codigo: string) {
+    const [fila] = await this.db.select().from(permisos).where(eq(permisos.codigo, codigo));
+    if (!fila) throw new NoEncontrado("Permiso", codigo);
+    return fila;
   }
 }

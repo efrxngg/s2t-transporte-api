@@ -58,6 +58,27 @@ export function rutasDeAccesos(app: Hono<Env>, k: Contenedor) {
   app.get("/accesos/permisos", d.op("get", "/accesos/permisos", "Catálogo de permisos"), async (c) =>
     c.json(await k.accesos.catalogo()),
   );
+  app.post(
+    "/accesos/permisos",
+    d.json("post", "/accesos/permisos", "Agregar un permiso propio al catálogo", S.PermisoNuevo),
+    async (c) => {
+      const { codigo, ...datos } = c.req.valid("json");
+      return c.json(await k.accesos.crearPermiso(c.get("actor"), codigo, datos), 201);
+    },
+  );
+  app.put(
+    "/accesos/permisos/:codigo",
+    d.json("put", "/accesos/permisos/:codigo", "Editar módulo, acción y descripción del permiso", S.Permiso),
+    async (c) => c.json(await k.accesos.editarPermiso(c.get("actor"), c.req.param("codigo"), c.req.valid("json"))),
+  );
+  app.post(
+    "/accesos/permisos/:codigo/estado",
+    d.json("post", "/accesos/permisos/:codigo/estado", "Activar o desactivar un permiso", S.CambioEstado),
+    async (c) => {
+      const { activo, motivo } = c.req.valid("json");
+      return c.json(await k.accesos.cambiarEstadoPermiso(c.get("actor"), c.req.param("codigo"), activo, motivo));
+    },
+  );
   app.get("/auditoria", d.query("get", "/auditoria", "Consultar auditoría", S.ConsultaAuditoria), async (c) => {
     const filtro = c.req.valid("query");
     const filas = await k.auditoria.consultar(filtro);

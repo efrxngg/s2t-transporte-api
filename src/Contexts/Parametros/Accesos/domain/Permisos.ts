@@ -1,5 +1,6 @@
-// Catálogo inicial de permisos: uno por acción en cada pantalla. Los define el sistema;
-// se asignan a roles, nunca directo a una persona.
+// Permisos del sistema: uno por acción que el código exige en cada pantalla. Se cargan al
+// arrancar la API (los que falten se agregan) y se asignan a roles, nunca directo a una persona.
+// Desde la consola se agregan permisos propios y se desactivan los que no se usen.
 export const CATALOGO_PERMISOS = [
   ["tablero.ver_propio", "Tablero", "Ver solo lo propio", "Solicitudes que el usuario creó"],
   ["tablero.ver_todo", "Tablero", "Ver todo", "Todas las solicitudes y alertas"],
@@ -95,6 +96,12 @@ export const PERMISOS_POR_ROL: Record<string, { nombre: string; descripcion: str
     ],
   },
 };
+
+/** Sin ellos nadie podría administrar usuarios ni roles: no se desactivan. */
+export const PERMISOS_PROTEGIDOS: readonly string[] = ["seguridad.usuarios", "seguridad.roles"];
+
+/** Formato del código: módulo y acción en minúsculas, separados por punto («flota.exportar»). */
+export const FORMATO_CODIGO_PERMISO = /^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/;
 
 /** Puede crear y aprobar solicitudes: el sistema igual le bloquea aprobar las suyas. */
 export function tieneConflictoDeFunciones(permisos: Iterable<string>): boolean {

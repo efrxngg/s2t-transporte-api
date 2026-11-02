@@ -30,6 +30,8 @@ export const Usuario = v.object({
 });
 export const UsuarioNuevo = v.object({ ...Usuario.entries, roles: v.array(id) });
 export const RolesDeUsuario = v.object({ roles: v.array(id) });
+export const Permiso = v.object({ modulo: texto(60), accion: texto(80), descripcion: texto(300) });
+export const PermisoNuevo = v.object({ codigo: texto(60), ...Permiso.entries });
 export const Rol = v.object({
   nombre: texto(60),
   descripcion: v.pipe(v.optional(v.string(), ""), v.trim(), v.maxLength(300)),

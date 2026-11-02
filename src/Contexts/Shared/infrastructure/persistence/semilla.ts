@@ -23,6 +23,7 @@ export async function sembrar(db: Db, opciones: { conEjemplo?: boolean; hoy?: st
         accion,
         descripcion,
         orden: i + 1,
+        sistema: true,
       })),
     );
     const rolIds: Record<string, number> = {};

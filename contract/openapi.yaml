@@ -477,6 +477,157 @@ paths:
           $ref: "#/components/responses/Error"
         "422":
           $ref: "#/components/responses/Error"
+    post:
+      tags:
+        - Accesos
+      summary: Agregar un permiso propio al catálogo
+      operationId: postAccesosPermisos
+      parameters:
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+      responses:
+        "201":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                codigo:
+                  type: string
+                  minLength: 1
+                  maxLength: 60
+                modulo:
+                  type: string
+                  minLength: 1
+                  maxLength: 60
+                accion:
+                  type: string
+                  minLength: 1
+                  maxLength: 80
+                descripcion:
+                  type: string
+                  minLength: 1
+                  maxLength: 300
+              required:
+                - codigo
+                - modulo
+                - accion
+                - descripcion
+  /accesos/permisos/{codigo}:
+    put:
+      tags:
+        - Accesos
+      summary: Editar módulo, acción y descripción del permiso
+      operationId: putAccesosPermisosCodigo
+      parameters:
+        - name: codigo
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                modulo:
+                  type: string
+                  minLength: 1
+                  maxLength: 60
+                accion:
+                  type: string
+                  minLength: 1
+                  maxLength: 80
+                descripcion:
+                  type: string
+                  minLength: 1
+                  maxLength: 300
+              required:
+                - modulo
+                - accion
+                - descripcion
+  /accesos/permisos/{codigo}/estado:
+    post:
+      tags:
+        - Accesos
+      summary: Activar o desactivar un permiso
+      operationId: postAccesosPermisosCodigoEstado
+      parameters:
+        - name: codigo
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+      responses:
+        "201":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                activo:
+                  type: boolean
+                motivo:
+                  type: string
+                  minLength: 1
+                  maxLength: 500
+              required:
+                - activo
+                - motivo
   /auditoria:
     get:
       tags:
