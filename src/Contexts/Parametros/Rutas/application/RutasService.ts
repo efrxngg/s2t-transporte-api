@@ -8,12 +8,14 @@ import type { LocalidadesService } from "../../Localidades/application/Localidad
 import { servicioEntre } from "../../Localidades/domain/Localidad";
 import { rutas } from "../../Shared/infrastructure/schema";
 
-/** El servicio no se pide: sale de los países de origen y destino. */
+/**
+ * Origen, destino y paradas intermedias son localidades del catálogo. El servicio sale de los
+ * países y la frontera, de las paradas que son paso de frontera.
+ */
 export type DatosRuta = {
   origenId: number;
   destinoId: number;
-  tramos: string[];
-  frontera: string | null;
+  intermedioIds: number[];
   operacion: "PROPIA" | "SUBCONTRATADA" | "MIXTA";
   distanciaKm: number | null;
   transitoDias: number | null;
@@ -102,27 +104,41 @@ export class RutasService {
     });
   }
 
-  private async normalizar(datos: DatosRuta, anterior: { origenId: number | null; destinoId: number | null } | null) {
+  private async normalizar(
+    datos: DatosRuta,
+    anterior: { origenId: number | null; destinoId: number | null; intermedioIds: number[] } | null,
+  ) {
     // Al editar se puede conservar una localidad que luego se desactivó; elegirla de nuevo, no.
-    const lugar = (id: number, previo: number | null | undefined) =>
-      id === previo ? this.localidades.obtener(id) : this.localidades.activa(id);
-    const o = await lugar(datos.origenId, anterior?.origenId);
-    const d = await lugar(datos.destinoId, anterior?.destinoId);
+    const yaEstaba = new Set([anterior?.origenId, anterior?.destinoId, ...(anterior?.intermedioIds ?? [])]);
+    const lugar = (id: number) => (yaEstaba.has(id) ? this.localidades.obtener(id) : this.localidades.activa(id));
+    const o = await lugar(datos.origenId);
+    const d = await lugar(datos.destinoId);
     if (o.id === d.id) throw new ReglaIncumplida("El origen y el destino son la misma ciudad", "RUTA_SIN_TRAYECTO");
-    const servicio = servicioEntre(o, d);
-    if (servicio === "INTERNACIONAL" && !datos.frontera?.trim()) {
-      throw new ReglaIncumplida("Una ruta internacional necesita el paso de frontera", "FRONTERA_OBLIGATORIA");
+    const intermedios: Awaited<ReturnType<LocalidadesService["obtener"]>>[] = [];
+    for (const id of datos.intermedioIds) {
+      if (id === o.id || id === d.id || intermedios.some((x) => x.id === id)) {
+        throw new ReglaIncumplida("Una parada no se repite ni coincide con el origen o el destino", "PARADA_REPETIDA");
+      }
+      intermedios.push(await lugar(id));
     }
-    const intermedios = datos.tramos.map((t) => t.trim()).filter((t) => t && t !== o.ciudad && t !== d.ciudad);
+    const servicio = servicioEntre(o, d);
+    const fronteras = intermedios.filter((l) => l.tipo === "FRONTERA").map((l) => l.ciudad);
+    if (servicio === "INTERNACIONAL" && !fronteras.length) {
+      throw new ReglaIncumplida(
+        "Una ruta internacional necesita un paso de frontera entre sus paradas",
+        "FRONTERA_OBLIGATORIA",
+      );
+    }
     return {
       nombre: `${o.ciudad} → ${d.ciudad}`,
       origenId: o.id,
       destinoId: d.id,
       origen: o.ciudad,
       destino: d.ciudad,
-      tramos: [o.ciudad, ...intermedios, d.ciudad],
+      intermedioIds: intermedios.map((l) => l.id),
+      tramos: [o.ciudad, ...intermedios.map((l) => l.ciudad), d.ciudad],
       servicio,
-      frontera: servicio === "INTERNACIONAL" ? (datos.frontera?.trim() ?? null) : null,
+      frontera: servicio === "INTERNACIONAL" ? fronteras.join(" · ") : null,
       operacion: datos.operacion,
       distanciaKm: datos.distanciaKm,
       transitoDias: datos.transitoDias,

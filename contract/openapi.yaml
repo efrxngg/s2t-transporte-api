@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: s2t-transporte-api
-  version: 0.2.1
+  version: 0.3.0
   description: Módulos expedientes y parámetros del Módulo de Transporte SCRUM2TRANS. Solo la llama s2t-consola-bff, que envía el usuario y el rol en X-User y X-Role.
 servers:
   - url: http://localhost:3002
@@ -598,6 +598,12 @@ paths:
                   type: string
                   minLength: 1
                   maxLength: 60
+                tipo:
+                  enum: &a1
+                    - CIUDAD
+                    - FRONTERA
+                  type: string
+                  default: CIUDAD
               required:
                 - ciudad
                 - provincia
@@ -651,6 +657,10 @@ paths:
                   type: string
                   minLength: 1
                   maxLength: 60
+                tipo:
+                  enum: *a1
+                  type: string
+                  default: CIUDAD
               required:
                 - ciudad
                 - provincia
@@ -763,20 +773,14 @@ paths:
                 destinoId:
                   type: integer
                   minimum: 1
-                tramos:
+                intermedioIds:
                   type: array
                   items:
-                    type: string
-                    maxLength: 80
-                  default: &a1 []
-                frontera:
-                  anyOf:
-                    - type: string
-                      maxLength: 80
-                    - type: "null"
-                  default: null
+                    type: integer
+                    minimum: 1
+                  default: &a2 []
                 operacion:
-                  enum: &a2
+                  enum: &a3
                     - PROPIA
                     - SUBCONTRATADA
                     - MIXTA
@@ -883,20 +887,14 @@ paths:
                 destinoId:
                   type: integer
                   minimum: 1
-                tramos:
+                intermedioIds:
                   type: array
                   items:
-                    type: string
-                    maxLength: 80
-                  default: *a1
-                frontera:
-                  anyOf:
-                    - type: string
-                      maxLength: 80
-                    - type: "null"
-                  default: null
+                    type: integer
+                    minimum: 1
+                  default: *a2
                 operacion:
-                  enum: *a2
+                  enum: *a3
                   type: string
                   default: PROPIA
                 distanciaKm:
@@ -1406,7 +1404,7 @@ paths:
               type: object
               properties:
                 tipo:
-                  enum: &a3
+                  enum: &a4
                     - PROPIO
                     - TERCERO
                   type: string
@@ -1473,7 +1471,7 @@ paths:
               type: object
               properties:
                 tipo:
-                  enum: *a3
+                  enum: *a4
                   type: string
                 razonSocial:
                   type: string
@@ -1741,7 +1739,7 @@ paths:
                   default: null
                 gps:
                   anyOf:
-                    - enum: &a4
+                    - enum: &a5
                         - ACTIVO
                         - INACTIVO
                       type: string
@@ -1922,7 +1920,7 @@ paths:
                   default: null
                 gps:
                   anyOf:
-                    - enum: *a4
+                    - enum: *a5
                       type: string
                     - type: "null"
                   default: null
@@ -1990,7 +1988,7 @@ paths:
                   minLength: 1
                   maxLength: 160
                 tipoDocumento:
-                  enum: &a5
+                  enum: &a6
                     - CEDULA
                     - PASAPORTE
                     - OTRO
@@ -2103,7 +2101,7 @@ paths:
                   minLength: 1
                   maxLength: 160
                 tipoDocumento:
-                  enum: *a5
+                  enum: *a6
                   type: string
                   default: CEDULA
                 documento:
@@ -2595,7 +2593,7 @@ paths:
                   minLength: 1
                   maxLength: 120
                 aplicaA:
-                  enum: &a6
+                  enum: &a7
                     - UNIDAD
                     - CHOFER
                     - TRANSPORTISTA
@@ -2659,7 +2657,7 @@ paths:
                   minLength: 1
                   maxLength: 120
                 aplicaA:
-                  enum: *a6
+                  enum: *a7
                   type: string
                 obligatorio:
                   type: boolean
@@ -2760,7 +2758,7 @@ paths:
                   items:
                     type: integer
                     minimum: 1
-                  default: &a7 []
+                  default: &a8 []
                 auxiliarDesdeHoras:
                   anyOf:
                     - type: integer
@@ -2833,7 +2831,7 @@ paths:
                   items:
                     type: integer
                     minimum: 1
-                  default: *a7
+                  default: *a8
                 auxiliarDesdeHoras:
                   anyOf:
                     - type: integer
@@ -3625,7 +3623,7 @@ paths:
                       required:
                         - nuevo
                 canal:
-                  enum: &a8
+                  enum: &a9
                     - CORREO
                     - TELEFONO
                     - WHATSAPP
@@ -3633,7 +3631,7 @@ paths:
                   type: string
                 servicio:
                   anyOf:
-                    - enum: &a9
+                    - enum: &a10
                         - NACIONAL
                         - INTERNACIONAL
                       type: string
@@ -3872,11 +3870,11 @@ paths:
                       required:
                         - nuevo
                 canal:
-                  enum: *a8
+                  enum: *a9
                   type: string
                 servicio:
                   anyOf:
-                    - enum: *a9
+                    - enum: *a10
                       type: string
                     - type: "null"
                   default: null
@@ -4106,9 +4104,9 @@ paths:
                           type: array
                           items:
                             type: string
-                          default: &a10 []
+                          default: &a11 []
                         servicio:
-                          enum: *a9
+                          enum: *a10
                           type: string
                         frontera:
                           anyOf:
@@ -4156,7 +4154,7 @@ paths:
                       - descripcion
                       - cantidad
                       - valorUnitario
-                  default: &a11 []
+                  default: &a12 []
                 vigenciaDias:
                   anyOf:
                     - type: integer
@@ -4236,9 +4234,9 @@ paths:
                           type: array
                           items:
                             type: string
-                          default: *a10
+                          default: *a11
                         servicio:
-                          enum: *a9
+                          enum: *a10
                           type: string
                         frontera:
                           anyOf:
@@ -4286,7 +4284,7 @@ paths:
                       - descripcion
                       - cantidad
                       - valorUnitario
-                  default: *a11
+                  default: *a12
                 vigenciaDias:
                   anyOf:
                     - type: integer

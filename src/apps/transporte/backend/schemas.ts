@@ -38,14 +38,18 @@ export const Rol = v.object({
 
 // ---------- Localidades, rutas, tarifas e impuestos ----------
 
-export const Localidad = v.object({ ciudad: texto(80), provincia: texto(80), pais: texto(60) });
+export const Localidad = v.object({
+  ciudad: texto(80),
+  provincia: texto(80),
+  pais: texto(60),
+  tipo: v.optional(v.picklist(["CIUDAD", "FRONTERA"]), "CIUDAD"),
+});
 
-// El servicio de la ruta sale de los países de origen y destino.
+// Paradas del catálogo de localidades: el servicio sale de los países y la frontera, de las paradas.
 export const Ruta = v.object({
   origenId: id,
   destinoId: id,
-  tramos: v.optional(v.array(v.pipe(v.string(), v.trim(), v.maxLength(80))), []),
-  frontera: textoOpcional(80),
+  intermedioIds: v.optional(v.array(id), []),
   operacion: v.optional(v.picklist(["PROPIA", "SUBCONTRATADA", "MIXTA"]), "PROPIA"),
   distanciaKm: enteroOpcional,
   transitoDias: enteroOpcional,

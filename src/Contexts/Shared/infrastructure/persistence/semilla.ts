@@ -98,7 +98,7 @@ export async function sembrar(db: Db, opciones: { conEjemplo?: boolean; hoy?: st
     ]);
 
     // ---------- Rutas y tarifas ----------
-    // El catálogo base de localidades lo carga la migración 0002_localidades.
+    // El catálogo base de localidades lo cargan las migraciones 0002_localidades y 0003_paradas.
     const lugares = await tx.select().from(t.localidades);
     const lugar = (ciudad: string) => {
       const l = lugares.find((x) => x.ciudad === ciudad);
@@ -111,6 +111,7 @@ export async function sembrar(db: Db, opciones: { conEjemplo?: boolean; hoy?: st
         nombre: "Manta → Cali",
         origenId: lugar("Manta"),
         destinoId: lugar("Cali"),
+        intermedioIds: [lugar("Tulcán"), lugar("Rumichaca"), lugar("Ipiales")],
         origen: "Manta",
         destino: "Cali",
         tramos: ["Manta", "Tulcán", "Rumichaca", "Ipiales", "Cali"],

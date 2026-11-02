@@ -64,7 +64,10 @@ export const usuarioRoles = sqliteTable(
 
 // ---------- Localidades, rutas, tarifas e impuestos ----------
 
-/** Ciudades donde se carga o entrega; la pareja origen → destino define la ruta (lane). */
+/**
+ * Ciudades donde se carga o entrega y pasos de frontera; la pareja origen → destino define
+ * la ruta (lane) y las paradas intermedias salen del mismo catálogo.
+ */
 export const localidades = sqliteTable(
   "par_localidades",
   {
@@ -72,6 +75,9 @@ export const localidades = sqliteTable(
     ciudad: text("ciudad").notNull(),
     provincia: text("provincia").notNull(),
     pais: text("pais").notNull(),
+    tipo: text("tipo", { enum: ["CIUDAD", "FRONTERA"] })
+      .notNull()
+      .default("CIUDAD"),
     ...auditoriaCambio,
     ...desactivacion,
   },
@@ -86,6 +92,8 @@ export const rutas = sqliteTable("par_rutas", {
   destinoId: integer("destino_id"),
   origen: text("origen").notNull(),
   destino: text("destino").notNull(),
+  // Paradas intermedias en orden (ids de par_localidades); tramos guarda los nombres de toda la ruta.
+  intermedioIds: text("intermedio_ids", { mode: "json" }).$type<number[]>().notNull().default([]),
   tramos: text("tramos", { mode: "json" }).$type<string[]>().notNull(),
   servicio: text("servicio", { enum: ["NACIONAL", "INTERNACIONAL"] }).notNull(),
   frontera: text("frontera"),

@@ -5,9 +5,9 @@ import { Conflicto, NoEncontrado, ReglaIncumplida } from "../../../Shared/domain
 import { ahora } from "../../../Shared/domain/Fecha";
 import type { Db } from "../../../Shared/infrastructure/persistence/db";
 import { localidades } from "../../Shared/infrastructure/schema";
-import type { Lugar } from "../domain/Localidad";
+import type { Lugar, TipoLocalidad } from "../domain/Localidad";
 
-export type DatosLocalidad = Lugar;
+export type DatosLocalidad = Lugar & { tipo: TipoLocalidad };
 
 export class LocalidadesService {
   constructor(
@@ -89,7 +89,12 @@ export class LocalidadesService {
   }
 
   private normalizar(datos: DatosLocalidad): DatosLocalidad {
-    return { ciudad: datos.ciudad.trim(), provincia: datos.provincia.trim(), pais: datos.pais.trim() };
+    return {
+      ciudad: datos.ciudad.trim(),
+      provincia: datos.provincia.trim(),
+      pais: datos.pais.trim(),
+      tipo: datos.tipo,
+    };
   }
 
   private async asegurarUnica(l: DatosLocalidad, id: number | null) {

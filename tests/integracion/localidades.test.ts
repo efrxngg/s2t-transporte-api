@@ -119,3 +119,66 @@ describe("Localidades: origen y destino del catálogo", () => {
     expect(misma.json.error.codigo).toBe("RUTA_SIN_TRAYECTO");
   });
 });
+
+describe("Paradas de la ruta: localidades del catálogo en orden", () => {
+  test("la ruta sembrada tiene sus paradas enlazadas y la frontera sale de ellas", async () => {
+    const mantaCali = (await api.gerencia.get("/rutas")).json.find((r: { id: number }) => r.id === 1);
+    expect(mantaCali.intermedioIds).toEqual([ids.Tulcán, ids.Rumichaca, ids.Ipiales]);
+    expect(mantaCali.frontera).toBe("Rumichaca");
+  });
+
+  test("las paradas arman los tramos en su orden y el paso de frontera fija la frontera", async () => {
+    const r = await api.gerencia.post("/rutas", {
+      origenId: ids.Guayaquil,
+      destinoId: ids.Lima,
+      intermedioIds: [ids.Machala, ids["Huaquillas – Aguas Verdes"], ids.Tumbes],
+    });
+    expect(r.status).toBe(201);
+    expect(r.json).toMatchObject({
+      servicio: "INTERNACIONAL",
+      frontera: "Huaquillas – Aguas Verdes",
+      tramos: ["Guayaquil", "Machala", "Huaquillas – Aguas Verdes", "Tumbes", "Lima"],
+    });
+  });
+
+  test("una ruta internacional sin paso de frontera entre sus paradas no se guarda", async () => {
+    const r = await api.gerencia.post("/rutas", {
+      origenId: ids.Quito,
+      destinoId: ids.Bogotá,
+      intermedioIds: [ids.Tulcán, ids.Ipiales],
+    });
+    expect(r.json.error.codigo).toBe("FRONTERA_OBLIGATORIA");
+  });
+
+  test("una parada no se repite ni coincide con el origen o el destino", async () => {
+    const repetida = await api.gerencia.post("/rutas", {
+      origenId: ids.Quito,
+      destinoId: ids.Cuenca,
+      intermedioIds: [ids.Ambato, ids.Ambato],
+    });
+    expect(repetida.json.error.codigo).toBe("PARADA_REPETIDA");
+    const origen = await api.gerencia.post("/rutas", {
+      origenId: ids.Quito,
+      destinoId: ids.Cuenca,
+      intermedioIds: [ids.Quito],
+    });
+    expect(origen.json.error.codigo).toBe("PARADA_REPETIDA");
+  });
+
+  test("los pasos de frontera son localidades de tipo FRONTERA", async () => {
+    const r = await api.gerencia.post("/localidades", {
+      ciudad: "Puente Mataje",
+      provincia: "Esmeraldas",
+      pais: "Ecuador",
+      tipo: "FRONTERA",
+    });
+    expect(r.status).toBe(201);
+    expect(r.json.tipo).toBe("FRONTERA");
+    const ciudad = await api.gerencia.post("/localidades", {
+      ciudad: "Yantzaza",
+      provincia: "Zamora",
+      pais: "Ecuador",
+    });
+    expect(ciudad.json.tipo).toBe("CIUDAD");
+  });
+});

@@ -1,3 +1,5 @@
+export type TipoLocalidad = "CIUDAD" | "FRONTERA";
+
 export type Lugar = { ciudad: string; provincia: string; pais: string };
 
 /** Texto con que la localidad se muestra en solicitudes y cotizaciones: «Manta, Ecuador». */
