@@ -2,6 +2,13 @@
 
 Formato de [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones con [SemVer](https://semver.org/lang/es/).
 
+## [0.6.0] - 2026-11-02
+
+### Añadido
+
+- Latitud y longitud opcionales en las localidades (WGS 84, las de OpenStreetMap): van juntas, dentro de rango y se guardan con seis decimales. La migración 0005 ubica el catálogo base (R32).
+- La ruta sugerida del expediente trae `origenId`, `intermedioIds` y `destinoId` para dibujarla en el mapa.
+
 ## [0.5.0] - 2026-11-02
 
 ### Añadido
