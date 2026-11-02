@@ -2,6 +2,21 @@
 
 Formato de [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones con [SemVer](https://semver.org/lang/es/).
 
+## [0.4.0] - 2026-11-02
+
+### Añadido
+
+- Tipo de localidad: ciudad o paso de frontera. La migración 0003 carga Rumichaca, San Miguel, Huaquillas – Aguas Verdes y Macará – La Tina (R32).
+
+### Cambiado
+
+- Las rutas reciben sus paradas intermedias como ids de localidad (`intermedioIds`) en lugar de texto; los tramos se arman con sus nombres y la frontera sale de las paradas que son paso de frontera. Las rutas existentes quedan enlazadas por nombre (R13).
+- Una ruta internacional sin paso de frontera entre sus paradas no se guarda, y una parada no se repite ni coincide con el origen o el destino.
+
+### Corregido
+
+- El contrato OpenAPI lleva la versión publicada (en 0.3.0 quedó con la anterior y fallaba su prueba).
+
 ## [0.3.0] - 2026-11-01
 
 ### Añadido
