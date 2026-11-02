@@ -2,6 +2,12 @@
 
 Formato de [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones con [SemVer](https://semver.org/lang/es/).
 
+## [0.8.0] - 2026-11-02
+
+### Añadido
+
+- `GET /localidades/buscar`: página del catálogo con filtros de texto (sin tildes, en nombre, provincia o país), tipo, país, estado y ubicación; tamaño de 10 por defecto y hasta 100; devuelve total, páginas y los países para el filtro.
+
 ## [0.7.0] - 2026-11-02
 
 ### Añadido
