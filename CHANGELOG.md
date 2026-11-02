@@ -2,6 +2,20 @@
 
 Formato de [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones con [SemVer](https://semver.org/lang/es/).
 
+## [0.7.0] - 2026-11-02
+
+### Añadido
+
+- Una tabla de auditoría por dominio con las mismas columnas y el registro `antes` y `despues` en JSON: `par_auditoria` (accesos, localidades, rutas, tarifas, flota) y `exp_auditoria` (clientes, solicitudes, cotizaciones, verificación, aprobación) (R22).
+- `GET /auditoria` junta los dos dominios o filtra uno (`dominio`, `entidad`, `entidadId`); `GET /parametros/auditoria` da la de parametrización sin usuarios, roles ni permisos.
+- Clases de carga administrables: alta (código derivado del nombre), cambio de nombre y desactivación con motivo; una inactiva no se elige en solicitudes nuevas (R26).
+
+### Cambiado
+
+- La migración 0007 reparte la auditoría existente por dominio y la 0008 elimina `aud_auditoria`; la respuesta usa `antes` y `despues` en lugar de `valorAnterior` y `valorNuevo`.
+- GERENCIA trae `param.operacion.editar`: administra toda la parametrización (semilla y migración 0007).
+- PRD v1.6.
+
 ## [0.6.0] - 2026-11-02
 
 ### Añadido
