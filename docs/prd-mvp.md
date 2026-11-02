@@ -1,7 +1,9 @@
 # PRD – MVP Módulo de Transporte SCRUM2TRANS
 
-Oct 30, 2026 · @Efren · v1.3 del 02/11/2026
+Oct 30, 2026 · @Efren · v1.4 del 02/11/2026
 
+> **Cambios en la v1.4.** El catálogo de permisos se administra desde la consola y la API: se agregan permisos propios, se editan sus textos y se desactivan con motivo. Los del sistema conservan su código y los de seguridad no se desactivan (R16).
+>
 > **Cambios en la v1.3.** Las paradas intermedias de una ruta dejan de escribirse separadas por coma: se eligen en orden del catálogo de localidades, que ahora distingue ciudades y pasos de frontera. La frontera de la ruta sale de sus paradas y una localidad que falta se agrega desde el mismo buscador (R13, R32).
 >
 > **Cambios en la v1.2.** Origen y destino dejan de ser texto libre: se eligen de un catálogo de localidades (ciudad, provincia y país) y la pareja origen → destino propone la ruta autorizada, como las *lanes* de los TMS. El servicio se deduce de los países, la solicitud suma la dirección de entrega y una ciudad que no está en el catálogo se acepta y se cotiza como ruta especial (R03, R13, R32).
@@ -141,7 +143,7 @@ Son 26 requisitos imprescindibles (P0), 4 deseables (P1) y 10 futuros (P2) que c
 | R13 | Parametrización | Rutas autorizadas: origen, paradas intermedias en orden y destino del catálogo de localidades, distancia, tránsito, estado; el servicio sale de los países y la frontera, de las paradas que son paso de frontera | Una ruta internacional no se guarda sin un paso de frontera entre sus paradas; una parada no se repite; una ruta inactiva deja de aparecer en cotizaciones nuevas y sigue visible en las existentes; la cotización nueva parte de la ruta que une el origen y el destino de la solicitud |
 | R14 | Parametrización | Tarifas por ruta y tipo de vehículo | Solo Gerencia edita; cada cambio guarda valor anterior, usuario y fecha; aplica a cotizaciones nuevas |
 | R15 | Parametrización | Tipos de vehículo, unidades y choferes con documentos obligatorios configurables (obligatorio, solo internacional, días de alerta) | Un documento obligatorio vencido deja la unidad o el chofer como No cumple en la verificación |
-| R16 | Usuarios y roles | Usuarios (crear, editar, desactivar), roles, catálogo de permisos y asignación usuario · rol | Un usuario desactivado no entra y no se borra; sus permisos efectivos = suma de sus roles, con el rol de origen visible |
+| R16 | Usuarios y roles | Usuarios (crear, editar, desactivar), roles, catálogo de permisos (agregar propios, editar textos, desactivar con motivo) y asignación usuario · rol | Un usuario desactivado no entra y no se borra; sus permisos efectivos = suma de sus roles, con el rol de origen visible; un permiso desactivado no cuenta en ningún rol; los permisos del sistema conservan su código y los de seguridad no se desactivan |
 | R17 | Usuarios y roles | Control de acceso en cada pantalla y acción | Cada acción se valida en el servidor; sin permiso, el botón no aparece y la llamada directa es rechazada |
 | R23 | Verificación | Transportistas terceros con estado de calificación (en calificación, aprobado, suspendido); sus unidades y choferes pasan por la misma verificación | Las unidades de un tercero que no está Aprobado no aparecen como elegibles |
 | R24 | Cotización | Tarifa por ruta y tipo de equipo con vigencia; recargos como líneas manuales en la cotización; ruta especial y valor manual con aprobación de Gerencia | Sin tarifa vigente, la cotización pide valor manual y no se envía hasta que Gerencia lo apruebe |
