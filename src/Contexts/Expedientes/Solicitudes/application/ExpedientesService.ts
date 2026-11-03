@@ -2,6 +2,7 @@ import { and, asc, desc, eq, isNotNull } from "drizzle-orm";
 import {
   nombreLocalidad,
   type ParametrosFacade,
+  paisDelTexto,
   servicioEntre,
 } from "../../../Parametros/Shared/application/ParametrosFacade";
 import type { Auditoria } from "../../../Shared/application/Auditoria";
@@ -311,7 +312,12 @@ export class ExpedientesService {
     };
     const o = await lugar(entrada.origenId, entrada.origen, anterior?.origenId, "origen");
     const d = await lugar(entrada.destinoId, entrada.destino, anterior?.destinoId, "destino");
-    const servicio = o.localidad && d.localidad ? servicioEntre(o.localidad, d.localidad) : entrada.servicio;
+    // El servicio sale de los países cuando se conocen: del catálogo o del texto «Ciudad, País».
+    const paises = o.localidad && d.localidad ? [] : await this.parametros.paisesDelCatalogo();
+    const paisDe = (x: typeof o) => x.localidad?.pais ?? paisDelTexto(x.texto, paises);
+    const po = paisDe(o);
+    const pd = paisDe(d);
+    const servicio = po && pd ? servicioEntre({ pais: po }, { pais: pd }) : entrada.servicio;
     if (!servicio) {
       throw new ReglaIncumplida("Indique si el servicio es nacional o internacional", "SERVICIO_OBLIGATORIO");
     }

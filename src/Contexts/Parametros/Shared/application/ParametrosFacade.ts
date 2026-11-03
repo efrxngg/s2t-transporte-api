@@ -25,6 +25,10 @@ export class ParametrosFacade {
     return this.rutas.entre(origenId, destinoId);
   }
 
+  paisesDelCatalogo() {
+    return this.localidades.paises();
+  }
+
   localidad(id: number) {
     return this.localidades.obtener(id);
   }
@@ -72,6 +76,6 @@ export class ParametrosFacade {
 
 // Reglas de documentos y licencias que la verificación aplica sobre los datos de parámetros.
 export { estadoDocumento, rangoLicencia } from "../../Flota/domain/Documentos";
-export { nombreLocalidad, servicioEntre } from "../../Localidades/domain/Localidad";
+export { nombreLocalidad, paisDelTexto, servicioEntre } from "../../Localidades/domain/Localidad";
 
 export type DatosVerificacion = Awaited<ReturnType<FlotaService["datosVerificacion"]>>;

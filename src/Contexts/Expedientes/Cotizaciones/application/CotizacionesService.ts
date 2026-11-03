@@ -1,5 +1,9 @@
 import { eq } from "drizzle-orm";
-import type { ParametrosFacade } from "../../../Parametros/Shared/application/ParametrosFacade";
+import {
+  type ParametrosFacade,
+  paisDelTexto,
+  servicioEntre,
+} from "../../../Parametros/Shared/application/ParametrosFacade";
 import type { Auditoria } from "../../../Shared/application/Auditoria";
 import type { Actor } from "../../../Shared/domain/Actor";
 import { dec, esNumeroPositivo, usd } from "../../../Shared/domain/Dinero";
@@ -66,7 +70,9 @@ export class CotizacionesService {
     const ruta = await this.resolverRuta(datos, actual?.ruta ?? null);
     if (ruta.servicio !== solicitud.servicio) {
       throw new ReglaIncumplida(
-        `La solicitud es de servicio ${solicitud.servicio.toLowerCase()} y la ruta es ${ruta.servicio.toLowerCase()}`,
+        ruta.especial
+          ? `La ruta ${ruta.nombre} es ${ruta.servicio.toLowerCase()} y la solicitud está como ${solicitud.servicio.toLowerCase()}: corrija la solicitud`
+          : `La solicitud es de servicio ${solicitud.servicio.toLowerCase()} y la ruta es ${ruta.servicio.toLowerCase()}`,
         "SERVICIO_DISTINTO",
       );
     }
@@ -340,12 +346,17 @@ export class CotizacionesService {
       const origen = e.origen.trim();
       const destino = e.destino.trim();
       if (!origen || !destino) throw new ReglaIncumplida("La ruta especial necesita origen y destino");
+      // Si se reconocen los países de origen y destino, mandan sobre el servicio que llega.
+      const paises = await this.parametros.paisesDelCatalogo();
+      const po = paisDelTexto(origen, paises);
+      const pd = paisDelTexto(destino, paises);
+      const servicio = po && pd ? servicioEntre({ pais: po }, { pais: pd }) : e.servicio;
       return {
         rutaId: null,
         nombre: `${origen} → ${destino}`,
         tramos: [origen, ...e.tramos.map((t) => t.trim()).filter((t) => t && t !== origen && t !== destino), destino],
-        servicio: e.servicio,
-        frontera: e.servicio === "INTERNACIONAL" ? (e.frontera?.trim() ?? null) : null,
+        servicio,
+        frontera: servicio === "INTERNACIONAL" ? (e.frontera?.trim() ?? null) : null,
         distanciaKm: e.distanciaKm,
         especial: true,
       };

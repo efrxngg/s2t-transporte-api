@@ -40,6 +40,12 @@ export class LocalidadesService {
       .orderBy(asc(localidades.pais), asc(localidades.ciudad));
   }
 
+  /** Países del catálogo, para reconocer el país de una ciudad escrita. */
+  async paises() {
+    const filas = await this.db.selectDistinct({ pais: localidades.pais }).from(localidades);
+    return filas.map((f) => f.pais);
+  }
+
   /**
    * Página del catálogo con sus filtros, para la pantalla de parametrización. El texto se compara
    * sin tildes, por eso se filtra después de leer; el catálogo es de cientos de filas, no miles.
