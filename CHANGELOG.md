@@ -2,6 +2,16 @@
 
 Formato de [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones con [SemVer](https://semver.org/lang/es/).
 
+## [0.13.0] - 2026-11-02
+
+### Cambiado
+
+- Ruta especial con separación de funciones: Operaciones propone el recorrido, el equipo y el flete (`PUT /expedientes/:id/cotizacion/recorrido`, permiso `param.rutas.editar`) y esos valores pasan a la cotización (tipo de vehículo, flete, tránsito y totales). Comercial ya no escribe el flete ni el equipo de una ruta especial: lo que envíe se ignora.
+- Gerencia aprueba con la vigencia (`vigencia` en `POST /expedientes/:id/cotizacion/valor-manual`: `UNICO`, `VIGENCIA` o `PERMANENTE`) o devuelve el recorrido a Operaciones con el motivo (`POST /expedientes/:id/cotizacion/recorrido/devolucion`). Quien propuso el recorrido no lo aprueba (`SEPARACION_FUNCIONES`); sin propuesta o con una devuelta no se aprueba (`RECORRIDO_PENDIENTE`, `RECORRIDO_DEVUELTO`).
+- Si Comercial cambia el origen o el destino de la ruta especial, la propuesta se descarta.
+- Tablero: `atencion.recorridosPorDefinir` (para Operaciones) y `valoresManuales` solo con lo que Gerencia ya puede decidir; cada fila dice el estado del recorrido.
+- Migración `0012_recorrido_propuesto`.
+
 ## [0.12.0] - 2026-11-02
 
 ### Añadido
