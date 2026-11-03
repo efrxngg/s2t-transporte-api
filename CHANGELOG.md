@@ -2,6 +2,15 @@
 
 Formato de [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones con [SemVer](https://semver.org/lang/es/).
 
+## [0.14.0] - 2026-11-02
+
+### Añadido
+
+- Etiquetas libres en las localidades (`etiquetas`: «Hotel», «Gasolinera»…): se guardan sin repetir (sin importar tildes ni mayúsculas), con mayúscula inicial, hasta 12 de hasta 30 caracteres. Al editar sin enviarlas se conservan; los cambios quedan en la auditoría.
+- `GET /localidades/etiquetas`: etiquetas en uso con cuántas localidades las tienen, las más usadas primero.
+- `GET /localidades/buscar?etiqueta=`: filtro por etiqueta; el texto de búsqueda también encuentra etiquetas.
+- Migración `0013_etiquetas_localidades`.
+
 ## [0.13.0] - 2026-11-02
 
 ### Cambiado
