@@ -114,6 +114,8 @@ export const rutas = sqliteTable("par_rutas", {
   distanciaKm: integer("distancia_km"),
   transitoDias: integer("transito_dias"),
   paradas: integer("paradas"),
+  // Entre el mismo origen y destino puede haber varias rutas; la preferida es la que se sugiere.
+  preferida: integer("preferida", { mode: "boolean" }).notNull().default(false),
   ...auditoriaCambio,
   ...desactivacion,
 });

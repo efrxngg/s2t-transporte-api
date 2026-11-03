@@ -50,21 +50,47 @@ describe("Localidades: origen y destino del catálogo", () => {
     expect(r.json.rutaSugerida).toBeNull();
   });
 
-  test("una ciudad no catalogada se acepta como texto, pero entonces hay que indicar el servicio", async () => {
+  test("una ciudad no catalogada se acepta como texto; sin país conocido hay que indicar el servicio", async () => {
     const sinServicio = await api.comercial.post(
       "/expedientes",
-      conLocalidades("Manta", "Cali", { destinoId: null, destino: "Yumbo, Colombia" }),
+      conLocalidades("Manta", "Cali", { destinoId: null, destino: "Yumbo" }),
     );
     expect(sinServicio.status).toBe(422);
     expect(sinServicio.json.error.codigo).toBe("SERVICIO_OBLIGATORIO");
 
     const r = await api.comercial.post(
       "/expedientes",
-      conLocalidades("Manta", "Cali", { destinoId: null, destino: "Yumbo, Colombia", servicio: "INTERNACIONAL" }),
+      conLocalidades("Manta", "Cali", { destinoId: null, destino: "Yumbo, Colombia" }),
     );
     expect(r.status).toBe(201);
-    expect(r.json.solicitud).toMatchObject({ destinoId: null, destino: "Yumbo, Colombia" });
+    expect(r.json.solicitud).toMatchObject({ destinoId: null, destino: "Yumbo, Colombia", servicio: "INTERNACIONAL" });
     expect(r.json.rutaSugerida).toBeNull();
+  });
+
+  test("con el país en el texto, el servicio sale de los países aunque se marque otro", async () => {
+    const r = await api.comercial.post(
+      "/expedientes",
+      conLocalidades("Manta", "Cali", { destinoId: null, destino: "Guaranda, Ecuador", servicio: "INTERNACIONAL" }),
+    );
+    expect(r.status).toBe(201);
+    expect(r.json.solicitud.servicio).toBe("NACIONAL");
+
+    // La ruta especial de la cotización también se reconoce: Ecuador → Colombia no es nacional.
+    const cot = await api.comercial.post(`/expedientes/${r.json.id}/cotizacion/calculo`, {
+      rutaId: null,
+      rutaEspecial: {
+        origen: "Manta, Ecuador",
+        destino: "Cali, Colombia",
+        tramos: [],
+        servicio: "NACIONAL",
+        frontera: null,
+        distanciaKm: null,
+      },
+      tipoVehiculoId: 1,
+      lineas: [],
+    });
+    expect(cot.status).toBe(422);
+    expect(cot.json.error.codigo).toBe("SERVICIO_DISTINTO");
   });
 
   test("sin localidad ni texto, el origen es obligatorio", async () => {
@@ -262,5 +288,57 @@ describe("Búsqueda paginada del catálogo", () => {
     expect(r.pagina).toBe(r.paginas);
     expect(r.items.length).toBeGreaterThan(0);
     expect((await api.gerencia.get("/localidades/buscar?tamano=500")).status).toBe(400);
+  });
+});
+
+describe("Varias rutas entre el mismo origen y destino", () => {
+  let porSanMiguel: { id: number; nombre: string; preferida: boolean };
+
+  test("la segunda ruta se distingue con «vía …» y la primera sigue siendo la preferida", async () => {
+    const r = await api.gerencia.post("/rutas", {
+      origenId: ids.Manta,
+      destinoId: ids.Cali,
+      intermedioIds: [ids["San Miguel"]],
+      transitoDias: 9,
+    });
+    expect(r.status).toBe(201);
+    porSanMiguel = r.json;
+    expect(porSanMiguel).toMatchObject({ nombre: "Manta → Cali vía San Miguel", preferida: false });
+    const primera = await api.gerencia.get("/rutas");
+    expect(primera.json.find((x: { id: number }) => x.id === 1)).toMatchObject({
+      nombre: "Manta → Cali vía Rumichaca",
+      preferida: true,
+    });
+    const sugerida = await api.comercial.get(`/rutas/sugerida?origenId=${ids.Manta}&destinoId=${ids.Cali}`);
+    expect(sugerida.json.id).toBe(1);
+  });
+
+  test("las alternativas salen con la preferida primero y su tarifa del tipo de vehículo", async () => {
+    const r = await api.comercial.get(
+      `/rutas/alternativas?origenId=${ids.Manta}&destinoId=${ids.Cali}&tipoVehiculoId=1`,
+    );
+    expect(r.json.map((x: { id: number }) => x.id)).toEqual([1, porSanMiguel.id]);
+    expect(r.json[0].tarifa.valor).toBeTruthy();
+    expect(r.json[1].tarifa).toBeNull();
+  });
+
+  test("Gerencia elige la preferida y, si se desactiva, otra toma su lugar", async () => {
+    const r = await api.gerencia.post(`/rutas/${porSanMiguel.id}/preferida`);
+    expect(r.json.preferida).toBe(true);
+    const sugerida = await api.comercial.get(`/rutas/sugerida?origenId=${ids.Manta}&destinoId=${ids.Cali}`);
+    expect(sugerida.json.id).toBe(porSanMiguel.id);
+    const auditoria = await api.gerencia.get(`/auditoria?entidad=ruta&entidadId=${porSanMiguel.id}`);
+    expect(JSON.stringify(auditoria.json)).toContain("ruta.preferida");
+
+    await api.gerencia.post(`/rutas/${porSanMiguel.id}/estado`, { activo: false, motivo: "Vía cerrada" });
+    const otra = await api.comercial.get(`/rutas/sugerida?origenId=${ids.Manta}&destinoId=${ids.Cali}`);
+    expect(otra.json.id).toBe(1);
+    const inactiva = await api.gerencia.post(`/rutas/${porSanMiguel.id}/preferida`);
+    expect(inactiva.json.error.codigo).toBe("RUTA_INACTIVA");
+    // El nombre no cambia al desactivar: la inactiva sigue contando.
+    expect((await api.gerencia.get("/rutas")).json.find((x: { id: number }) => x.id === 1).nombre).toBe(
+      "Manta → Cali vía Rumichaca",
+    );
+    await api.gerencia.post(`/rutas/${porSanMiguel.id}/estado`, { activo: true, motivo: "Vía abierta" });
   });
 });

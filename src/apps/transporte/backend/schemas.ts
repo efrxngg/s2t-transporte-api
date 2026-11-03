@@ -257,6 +257,12 @@ export const ConsultaRutaSugerida = v.object({
   destinoId: v.pipe(v.string(), v.regex(/^\d+$/), v.transform(Number)),
 });
 
+export const ConsultaAlternativas = v.object({
+  origenId: v.pipe(v.string(), v.regex(/^\d+$/), v.transform(Number)),
+  destinoId: v.pipe(v.string(), v.regex(/^\d+$/), v.transform(Number)),
+  tipoVehiculoId: v.optional(v.pipe(v.string(), v.regex(/^\d+$/), v.transform(Number))),
+});
+
 export const ConsultaTablero = v.object({
   q: v.optional(v.string()),
   estado: v.optional(v.picklist(["SOLICITADO", "COTIZADO", "APROBADO", "RECHAZADO"])),

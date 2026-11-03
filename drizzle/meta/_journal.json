@@ -64,6 +64,13 @@
       "when": 1793660382119,
       "tag": "0008_sin_auditoria_unica",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1793665410046,
+      "tag": "0009_ruta_preferida",
+      "breakpoints": true
     }
   ]
 }

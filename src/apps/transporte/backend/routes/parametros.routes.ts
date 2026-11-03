@@ -151,6 +151,32 @@ export function rutasDeParametros(app: Hono<Env>, k: Contenedor) {
       return c.json(await k.rutas.entre(origenId, destinoId));
     },
   );
+  app.get(
+    "/rutas/alternativas",
+    r.query(
+      "get",
+      "/rutas/alternativas",
+      "Rutas activas entre dos localidades, la preferida primero, con la tarifa vigente del tipo de vehículo",
+      S.ConsultaAlternativas,
+    ),
+    async (c) => {
+      const { origenId, destinoId, tipoVehiculoId } = c.req.valid("query");
+      const lista = await k.rutas.alternativas(origenId, destinoId);
+      return c.json(
+        await Promise.all(
+          lista.map(async (ruta) => {
+            const t = tipoVehiculoId ? await k.tarifas.vigente(ruta.id, tipoVehiculoId) : null;
+            return { ...ruta, tarifa: t && { valor: t.valor, vigenciaHasta: t.vigenciaHasta } };
+          }),
+        ),
+      );
+    },
+  );
+  app.post(
+    "/rutas/:id/preferida",
+    r.op("post", "/rutas/:id/preferida", "Marcar la ruta como la que se sugiere entre su origen y su destino"),
+    async (c) => c.json(await k.rutas.marcarPreferida(c.get("actor"), idParam(c))),
+  );
   app.post("/rutas", r.json("post", "/rutas", "Crear ruta", S.Ruta), async (c) =>
     c.json(await k.rutas.crear(c.get("actor"), c.req.valid("json")), 201),
   );

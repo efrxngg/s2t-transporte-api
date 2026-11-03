@@ -121,6 +121,7 @@ export async function sembrar(db: Db, opciones: { conEjemplo?: boolean; hoy?: st
         operacion: "PROPIA",
         transitoDias: 7,
         paradas: 9,
+        preferida: true,
         actualizadoEn: momento,
       })
       .returning();
@@ -133,6 +134,7 @@ export async function sembrar(db: Db, opciones: { conEjemplo?: boolean; hoy?: st
       tramos: ["Tulcán", "Guayaquil"],
       servicio: "NACIONAL",
       operacion: "PROPIA",
+      preferida: true,
       actualizadoEn: momento,
     });
 

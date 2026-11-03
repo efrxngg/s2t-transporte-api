@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: s2t-transporte-api
-  version: 0.9.0
+  version: 0.10.0
   description: Módulos expedientes y parámetros del Módulo de Transporte SCRUM2TRANS. Solo la llama s2t-consola-bff, que envía el usuario y el rol en X-User y X-Role.
 servers:
   - url: http://localhost:3002
@@ -1157,6 +1157,79 @@ paths:
           schema:
             type: string
             pattern: ^\d+$
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+  /rutas/alternativas:
+    get:
+      tags:
+        - Rutas y tarifas
+      summary: Rutas activas entre dos localidades, la preferida primero, con la tarifa vigente del tipo de vehículo
+      operationId: getRutasAlternativas
+      parameters:
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+        - name: origenId
+          in: query
+          required: false
+          schema:
+            type: string
+            pattern: ^\d+$
+        - name: destinoId
+          in: query
+          required: false
+          schema:
+            type: string
+            pattern: ^\d+$
+        - name: tipoVehiculoId
+          in: query
+          required: false
+          schema:
+            type: string
+            pattern: ^\d+$
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+  /rutas/{id}/preferida:
+    post:
+      tags:
+        - Rutas y tarifas
+      summary: Marcar la ruta como la que se sugiere entre su origen y su destino
+      operationId: postRutasIdPreferida
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
       responses:
         "200":
           description: OK
