@@ -97,6 +97,20 @@ describe("Condiciones de pago", () => {
     expect(r.json.calculo.subtotal).toBe("1884.90");
   });
 
+  test("sin forma de pago la cotización se guarda, pero no se envía", async () => {
+    const exp = await api.comercial.post("/expedientes", solicitudBase(fechaCargue));
+    const r = await api.comercial.put(`/expedientes/${exp.json.id}/cotizacion`, {
+      rutaId: 1,
+      tipoVehiculoId: 1,
+      lineas: [],
+    });
+    expect(r.status).toBe(200);
+    const calculo = await cotizar(exp.json.id);
+    expect(calculo.json.faltantes.join(" ")).toContain("Elija la forma de pago");
+    const envio = await api.comercial.post(`/expedientes/${exp.json.id}/cotizacion/envio`);
+    expect(envio.json.error.codigo).toBe("FORMA_PAGO_OBLIGATORIA");
+  });
+
   test("una forma de pago escrita que no está en el catálogo no se acepta", async () => {
     const exp = await api.comercial.post("/expedientes", solicitudBase(fechaCargue));
     const r = await api.comercial.put(`/expedientes/${exp.json.id}/cotizacion`, {

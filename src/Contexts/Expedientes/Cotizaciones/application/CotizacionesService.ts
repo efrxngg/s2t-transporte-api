@@ -260,6 +260,7 @@ export class CotizacionesService {
         );
       }
     }
+    if (!elegida) faltantes.push("Elija la forma de pago: es obligatoria para enviar la cotización");
     if (excepcionPago) {
       faltantes.push(`Forma de pago fuera de lo autorizado (${excepcionPago}): necesita la aprobación de Gerencia`);
     }
@@ -691,6 +692,10 @@ export class CotizacionesService {
         cot.ivaPorcentaje == null ? "El IVA de este servicio no está definido" : "Falta el valor del flete",
         "COTIZACION_INCOMPLETA",
       );
+    }
+    // La forma de pago es parte de la oferta: sin ella no se envía.
+    if (cot.condicionPagoId == null) {
+      throw new ReglaIncumplida("Elija la forma de pago antes de enviar la cotización", "FORMA_PAGO_OBLIGATORIA");
     }
     if (cot.aprobacionManual != null && cot.aprobacionManual !== "APROBADO") {
       throw new ReglaIncumplida(

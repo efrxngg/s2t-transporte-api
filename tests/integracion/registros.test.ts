@@ -3,7 +3,7 @@ import { hoy, sumarDias } from "../../src/Contexts/Shared/domain/Fecha";
 import { crearApiDePrueba, solicitudBase } from "../helpers";
 
 const fechaCargue = sumarDias(hoy(), 15);
-const cotizacion = { rutaId: 1, tipoVehiculoId: 1, lineas: [], vigenciaDias: 15 };
+const cotizacion = { rutaId: 1, tipoVehiculoId: 1, lineas: [], vigenciaDias: 15, formaPago: "Contado" };
 const pdf = (nombre = "doc.pdf", contenido = "%PDF-1.4") => {
   const form = new FormData();
   form.append("archivo", new File([contenido], nombre, { type: "application/pdf" }));
