@@ -2,6 +2,12 @@
 
 Formato de [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones con [SemVer](https://semver.org/lang/es/).
 
+## [0.15.1] - 2026-11-02
+
+### Cambiado
+
+- La forma de pago es obligatoria para enviar la cotización (`FORMA_PAGO_OBLIGATORIA`); el borrador se puede guardar sin ella y el cálculo avisa que falta.
+
 ## [0.15.0] - 2026-11-02
 
 ### Añadido
