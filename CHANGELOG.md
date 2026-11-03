@@ -2,6 +2,22 @@
 
 Formato de [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones con [SemVer](https://semver.org/lang/es/).
 
+## [0.15.0] - 2026-11-02
+
+### Añadido
+
+- Catálogo de condiciones de pago (`/condiciones-pago`, Gerencia): nombre, días de crédito, recargo financiero opcional y código del SRI para la factura. Arranca con Contado, Crédito 15 días, Crédito 30 días y 50 % anticipo.
+- Vigencia de las ofertas (`/ofertas/vigencia`): sugerida (15 días) y máxima (30 días).
+- Crédito autorizado por cliente (`PUT /clientes/:id/condiciones-pago`): las condiciones sin crédito valen para todos; las de crédito, solo si se autorizan. Los clientes que ya existían quedan con el crédito del catálogo.
+- Formas de pago admitidas por ruta (`condicionesPagoIds`; vacía = todas), también en el recorrido que propone Operaciones.
+- Migración `0014_condiciones_comerciales`.
+
+### Cambiado
+
+- La cotización elige la condición de pago del catálogo (`condicionPagoId`); una fuera de lo autorizado al cliente o de lo que admite la ruta pasa por la aprobación de Gerencia (`excepcionPago`). Su recargo financiero se suma al subtotal. El cálculo devuelve las opciones permitidas.
+- La vigencia de la oferta no supera el máximo de Gerencia ni el vencimiento de la ruta o de la tarifa (`VIGENCIA_EXCEDIDA`); se avisa si la fecha de cargue cae después de ese vencimiento.
+- El tránsito ya no lo escribe Comercial: sale de la ruta o del recorrido propuesto por Operaciones.
+
 ## [0.14.0] - 2026-11-02
 
 ### Añadido
