@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: s2t-transporte-api
-  version: 0.8.0
+  version: 0.9.0
   description: Módulos expedientes y parámetros del Módulo de Transporte SCRUM2TRANS. Solo la llama s2t-consola-bff, que envía el usuario y el rol en X-User y X-Role.
 servers:
   - url: http://localhost:3002
@@ -3807,6 +3807,36 @@ paths:
         - Clientes
       summary: Últimas rutas distintas que pidió el cliente
       operationId: getClientesIdRutasRecientes
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+  /clientes/{id}/ultimas-condiciones:
+    get:
+      tags:
+        - Clientes
+      summary: Vigencia, forma de pago y tránsito de la última cotización al cliente (excluir=id de expediente)
+      operationId: getClientesIdUltimasCondiciones
       parameters:
         - name: id
           in: path

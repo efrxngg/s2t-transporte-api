@@ -144,6 +144,14 @@ describe("Flujo del MVP: solicitud → cotización → verificación → aprobac
     expect(sinVerificar.json.error.codigo).toBe("SIN_VERIFICACION");
   });
 
+  test("las condiciones de la última cotización al cliente se sugieren en la siguiente", async () => {
+    const r = await api.comercial.get("/clientes/1/ultimas-condiciones");
+    expect(r.json).toMatchObject({ vigenciaDias: 15, formaPago: "Crédito 30 días", estado: "ENVIADA" });
+    expect(r.json.numero).toBeTruthy();
+    const sinLaMisma = await api.comercial.get(`/clientes/1/ultimas-condiciones?excluir=${expId}`);
+    expect(sinLaMisma.json).toBeNull();
+  });
+
   test("R09/R10/R23 · la verificación muestra Cumple, Por confirmar o No cumple por unidad y chofer", async () => {
     const r = await api.operaciones.get(`/expedientes/${expId}/verificacion`);
     expect(r.status).toBe(200);

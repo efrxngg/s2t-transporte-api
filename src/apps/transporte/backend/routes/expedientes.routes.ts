@@ -38,6 +38,20 @@ export function rutasDeExpedientes(app: Hono<Env>, k: Contenedor) {
     cl.op("get", "/clientes/:id/rutas-recientes", "Últimas rutas distintas que pidió el cliente"),
     async (c) => c.json(await k.expedientes.rutasRecientes(idParam(c))),
   );
+  app.get(
+    "/clientes/:id/ultimas-condiciones",
+    cl.op(
+      "get",
+      "/clientes/:id/ultimas-condiciones",
+      "Vigencia, forma de pago y tránsito de la última cotización al cliente (excluir=id de expediente)",
+    ),
+    async (c) => {
+      const excluir = Number(c.req.query("excluir"));
+      return c.json(
+        await k.expedientes.ultimasCondiciones(idParam(c), Number.isInteger(excluir) ? excluir : undefined),
+      );
+    },
+  );
   app.put("/clientes/:id", cl.json("put", "/clientes/:id", "Editar datos del cliente", S.ClienteNuevo), async (c) =>
     c.json(await k.clientes.editar(c.get("actor"), idParam(c), c.req.valid("json"))),
   );

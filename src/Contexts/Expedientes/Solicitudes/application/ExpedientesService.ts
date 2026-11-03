@@ -150,6 +150,34 @@ export class ExpedientesService {
     return { ...fila, contenido };
   }
 
+  /**
+   * Condiciones comerciales de la última cotización enviada al cliente (o de la última que tenga
+   * alguna), para sugerirlas en una cotización nueva. excluir deja fuera el expediente que se cotiza.
+   */
+  async ultimasCondiciones(clienteId: number, excluir?: number) {
+    const filas = await this.db
+      .select({
+        expedienteId: cotizaciones.expedienteId,
+        numero: cotizaciones.numero,
+        estado: cotizaciones.estado,
+        vigenciaDias: cotizaciones.vigenciaDias,
+        formaPago: cotizaciones.formaPago,
+        transitoDias: cotizaciones.transitoDias,
+        fecha: cotizaciones.actualizadoEn,
+      })
+      .from(cotizaciones)
+      .innerJoin(solicitudes, eq(solicitudes.expedienteId, cotizaciones.expedienteId))
+      .where(eq(solicitudes.clienteId, clienteId))
+      .orderBy(desc(cotizaciones.actualizadoEn), desc(cotizaciones.id));
+    const candidatas = filas.filter(
+      (f) => f.expedienteId !== excluir && (f.vigenciaDias != null || f.formaPago || f.transitoDias != null),
+    );
+    const ultima = candidatas.find((f) => f.estado !== "BORRADOR") ?? candidatas[0];
+    if (!ultima) return null;
+    const { expedienteId: _, ...condiciones } = ultima;
+    return condiciones;
+  }
+
   /** Últimas rutas distintas que pidió el cliente, para elegirlas de un clic en una solicitud nueva. */
   async rutasRecientes(clienteId: number, limite = 5) {
     const filas = await this.db
