@@ -342,3 +342,56 @@ describe("Varias rutas entre el mismo origen y destino", () => {
     await api.gerencia.post(`/rutas/${porSanMiguel.id}/estado`, { activo: true, motivo: "Vía abierta" });
   });
 });
+
+describe("Coordenadas de la solicitud y de la ruta cotizada", () => {
+  test("la solicitud guarda el punto del mapa de una ciudad no catalogada y copia el del catálogo", async () => {
+    const r = await api.comercial.post(
+      "/expedientes",
+      conLocalidades("Manta", "Cali", {
+        destinoId: null,
+        destino: "Guaranda, Ecuador",
+        destinoLatitud: -1.5926391,
+        destinoLongitud: -79.0004713,
+      }),
+    );
+    expect(r.status).toBe(201);
+    expect(r.json.solicitud).toMatchObject({
+      origenLatitud: -0.9677,
+      origenLongitud: -80.7089,
+      destinoLatitud: -1.592639,
+      destinoLongitud: -79.000471,
+    });
+
+    // La ruta especial toma el punto de la solicitud para Guaranda y el del catálogo para Manta.
+    const cot = await api.comercial.post(`/expedientes/${r.json.id}/cotizacion/calculo`, {
+      rutaId: null,
+      rutaEspecial: {
+        origen: "Manta, Ecuador",
+        destino: "Guaranda, Ecuador",
+        tramos: ["Echeandía"],
+        servicio: "NACIONAL",
+        frontera: null,
+        distanciaKm: null,
+      },
+      tipoVehiculoId: 1,
+      lineas: [],
+    });
+    expect(cot.json.ruta.puntos).toEqual([
+      { nombre: "Manta, Ecuador", latitud: -0.9677, longitud: -80.7089 },
+      { nombre: "Echeandía", latitud: null, longitud: null },
+      { nombre: "Guaranda, Ecuador", latitud: -1.592639, longitud: -79.000471 },
+    ]);
+  });
+
+  test("una ruta autorizada se cotiza con las coordenadas de cada parada", async () => {
+    const r = await api.comercial.post("/expedientes", conLocalidades("Manta", "Cali"));
+    const cot = await api.comercial.post(`/expedientes/${r.json.id}/cotizacion/calculo`, {
+      rutaId: 1,
+      tipoVehiculoId: 1,
+      lineas: [],
+    });
+    expect(cot.json.ruta.puntos.map((p: { nombre: string }) => p.nombre)).toEqual(cot.json.ruta.tramos);
+    expect(cot.json.ruta.puntos[0]).toEqual({ nombre: "Manta", latitud: -0.9677, longitud: -80.7089 });
+    expect(cot.json.ruta.puntos.every((p: { latitud: number | null }) => p.latitud != null)).toBe(true);
+  });
+});

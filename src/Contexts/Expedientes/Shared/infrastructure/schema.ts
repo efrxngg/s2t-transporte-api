@@ -1,4 +1,4 @@
-import { index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import { index, integer, real, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 import { tablaAuditoria } from "../../../Shared/infrastructure/persistence/auditoria.schema";
 
 // Tablas del módulo de expedientes. Los ids de rutas, unidades, choferes y usuarios
@@ -78,6 +78,12 @@ export const solicitudes = sqliteTable("exp_solicitudes", {
   destinoId: integer("destino_id"),
   origen: text("origen").notNull(),
   destino: text("destino").notNull(),
+  // Dónde está cada extremo al registrar la solicitud: del catálogo o del punto elegido en el mapa.
+  // Es una copia; si luego cambia la localidad, la solicitud conserva lo que se usó.
+  origenLatitud: real("origen_latitud"),
+  origenLongitud: real("origen_longitud"),
+  destinoLatitud: real("destino_latitud"),
+  destinoLongitud: real("destino_longitud"),
   exportador: text("exportador"),
   direccionCargue: text("direccion_cargue"),
   direccionEntrega: text("direccion_entrega"),
@@ -110,10 +116,15 @@ export const adjuntos = sqliteTable(
   (t) => [index("exp_adjuntos_expediente").on(t.expedienteId)],
 );
 
+/** Un punto del recorrido cotizado, con su ubicación si se conoce. */
+export type PuntoRuta = { nombre: string; latitud: number | null; longitud: number | null };
+
 export type RutaCotizada = {
   rutaId: number | null;
   nombre: string;
   tramos: string[];
+  // Los tramos con sus coordenadas al cotizar (las cotizaciones anteriores no los tienen).
+  puntos?: PuntoRuta[];
   servicio: "NACIONAL" | "INTERNACIONAL";
   frontera: string | null;
   distanciaKm: number | null;

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: s2t-transporte-api
-  version: 0.10.0
+  version: 0.11.0
   description: Módulos expedientes y parámetros del Módulo de Transporte SCRUM2TRANS. Solo la llama s2t-consola-bff, que envía el usuario y el rol en X-User y X-Role.
 servers:
   - url: http://localhost:3002
@@ -4219,6 +4219,34 @@ paths:
                       maxLength: 120
                     - type: "null"
                   default: null
+                origenLatitud:
+                  anyOf:
+                    - type: number
+                      minimum: -90
+                      maximum: 90
+                    - type: "null"
+                  default: null
+                origenLongitud:
+                  anyOf:
+                    - type: number
+                      minimum: -180
+                      maximum: 180
+                    - type: "null"
+                  default: null
+                destinoLatitud:
+                  anyOf:
+                    - type: number
+                      minimum: -90
+                      maximum: 90
+                    - type: "null"
+                  default: null
+                destinoLongitud:
+                  anyOf:
+                    - type: number
+                      minimum: -180
+                      maximum: 180
+                    - type: "null"
+                  default: null
                 exportador:
                   anyOf:
                     - type: string
@@ -4460,6 +4488,34 @@ paths:
                       maxLength: 120
                     - type: "null"
                   default: null
+                origenLatitud:
+                  anyOf:
+                    - type: number
+                      minimum: -90
+                      maximum: 90
+                    - type: "null"
+                  default: null
+                origenLongitud:
+                  anyOf:
+                    - type: number
+                      minimum: -180
+                      maximum: 180
+                    - type: "null"
+                  default: null
+                destinoLatitud:
+                  anyOf:
+                    - type: number
+                      minimum: -90
+                      maximum: 90
+                    - type: "null"
+                  default: null
+                destinoLongitud:
+                  anyOf:
+                    - type: number
+                      minimum: -180
+                      maximum: 180
+                    - type: "null"
+                  default: null
                 exportador:
                   anyOf:
                     - type: string
@@ -4678,6 +4734,34 @@ paths:
                               minimum: 0
                             - type: "null"
                           default: null
+                        origenLatitud:
+                          anyOf:
+                            - type: number
+                              minimum: -90
+                              maximum: 90
+                            - type: "null"
+                          default: null
+                        origenLongitud:
+                          anyOf:
+                            - type: number
+                              minimum: -180
+                              maximum: 180
+                            - type: "null"
+                          default: null
+                        destinoLatitud:
+                          anyOf:
+                            - type: number
+                              minimum: -90
+                              maximum: 90
+                            - type: "null"
+                          default: null
+                        destinoLongitud:
+                          anyOf:
+                            - type: number
+                              minimum: -180
+                              maximum: 180
+                            - type: "null"
+                          default: null
                       required:
                         - origen
                         - destino
@@ -4806,6 +4890,34 @@ paths:
                           anyOf:
                             - type: integer
                               minimum: 0
+                            - type: "null"
+                          default: null
+                        origenLatitud:
+                          anyOf:
+                            - type: number
+                              minimum: -90
+                              maximum: 90
+                            - type: "null"
+                          default: null
+                        origenLongitud:
+                          anyOf:
+                            - type: number
+                              minimum: -180
+                              maximum: 180
+                            - type: "null"
+                          default: null
+                        destinoLatitud:
+                          anyOf:
+                            - type: number
+                              minimum: -90
+                              maximum: 90
+                            - type: "null"
+                          default: null
+                        destinoLongitud:
+                          anyOf:
+                            - type: number
+                              minimum: -180
+                              maximum: 180
                             - type: "null"
                           default: null
                       required:

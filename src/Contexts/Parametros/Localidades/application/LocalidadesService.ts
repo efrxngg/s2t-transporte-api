@@ -40,6 +40,17 @@ export class LocalidadesService {
       .orderBy(asc(localidades.pais), asc(localidades.ciudad));
   }
 
+  /** La localidad cuyo nombre es el texto («Manta, Ecuador» o «Manta»); null si no hay una sola. */
+  async porNombre(texto: string) {
+    const q = sinTildes(texto.trim());
+    if (!q) return null;
+    const todas = await this.listar();
+    const exacta = todas.find((l) => sinTildes(`${l.ciudad}, ${l.pais}`) === q);
+    if (exacta) return exacta;
+    const porCiudad = todas.filter((l) => sinTildes(l.ciudad) === q);
+    return porCiudad.length === 1 ? (porCiudad[0] ?? null) : null;
+  }
+
   /** Países del catálogo, para reconocer el país de una ciudad escrita. */
   async paises() {
     const filas = await this.db.selectDistinct({ pais: localidades.pais }).from(localidades);

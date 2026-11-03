@@ -25,6 +25,10 @@ export class ParametrosFacade {
     return this.rutas.entre(origenId, destinoId);
   }
 
+  localidadPorNombre(texto: string) {
+    return this.localidades.porNombre(texto);
+  }
+
   paisesDelCatalogo() {
     return this.localidades.paises();
   }

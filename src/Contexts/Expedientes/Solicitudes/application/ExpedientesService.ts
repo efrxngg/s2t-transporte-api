@@ -34,6 +34,11 @@ export type EntradaSolicitud = {
   origen: string | null;
   destinoId: number | null;
   destino: string | null;
+  // Punto elegido en el mapa para una ciudad no catalogada; con localidad del catálogo se ignora.
+  origenLatitud?: number | null;
+  origenLongitud?: number | null;
+  destinoLatitud?: number | null;
+  destinoLongitud?: number | null;
   exportador: string | null;
   direccionCargue: string | null;
   direccionEntrega: string | null;
@@ -321,7 +326,28 @@ export class ExpedientesService {
     if (!servicio) {
       throw new ReglaIncumplida("Indique si el servicio es nacional o internacional", "SERVICIO_OBLIGATORIO");
     }
-    const datos = { ...entrada, servicio, origenId: o.id, origen: o.texto, destinoId: d.id, destino: d.texto };
+    // La ubicación de cada extremo: la de la localidad o, si es una ciudad escrita, el punto que llegó.
+    const redondear = (x: number) => Math.round(x * 1e6) / 1e6;
+    const ubicacion = (x: typeof o, latitud?: number | null, longitud?: number | null) =>
+      x.localidad
+        ? { latitud: x.localidad.latitud, longitud: x.localidad.longitud }
+        : latitud != null && longitud != null
+          ? { latitud: redondear(latitud), longitud: redondear(longitud) }
+          : { latitud: null, longitud: null };
+    const uo = ubicacion(o, entrada.origenLatitud, entrada.origenLongitud);
+    const ud = ubicacion(d, entrada.destinoLatitud, entrada.destinoLongitud);
+    const datos = {
+      ...entrada,
+      servicio,
+      origenId: o.id,
+      origen: o.texto,
+      origenLatitud: uo.latitud,
+      origenLongitud: uo.longitud,
+      destinoId: d.id,
+      destino: d.texto,
+      destinoLatitud: ud.latitud,
+      destinoLongitud: ud.longitud,
+    };
     if (!esNumeroPositivo(datos.pesoKg))
       throw new ReglaIncumplida("El tonelaje debe ser mayor que cero", "PESO_INVALIDO");
     if (!esNumeroPositivo(datos.volumenM3)) {

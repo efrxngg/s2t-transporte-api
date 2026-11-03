@@ -17,6 +17,9 @@ const enteroOpcional = v.nullish(entero, null);
 const id = v.pipe(v.number(), v.integer(), v.minValue(1));
 const servicio = v.picklist(["NACIONAL", "INTERNACIONAL"]);
 
+const latitud = v.pipe(v.number(), v.minValue(-90), v.maxValue(90));
+const longitud = v.pipe(v.number(), v.minValue(-180), v.maxValue(180));
+
 export const Motivo = v.object({ motivo: texto(500) });
 export const CambioEstado = v.object({ activo: v.boolean(), motivo: texto(500) });
 
@@ -45,8 +48,8 @@ export const Localidad = v.object({
   provincia: texto(80),
   pais: texto(60),
   tipo: v.optional(v.picklist(["CIUDAD", "FRONTERA"]), "CIUDAD"),
-  latitud: v.nullish(v.pipe(v.number(), v.minValue(-90), v.maxValue(90)), null),
-  longitud: v.nullish(v.pipe(v.number(), v.minValue(-180), v.maxValue(180)), null),
+  latitud: v.nullish(latitud, null),
+  longitud: v.nullish(longitud, null),
 });
 
 // Paradas del catálogo de localidades: el servicio sale de los países y la frontera, de las paradas.
@@ -189,6 +192,10 @@ export const Solicitud = v.object({
   origen: textoOpcional(120),
   destinoId: v.nullish(id, null),
   destino: textoOpcional(120),
+  origenLatitud: v.nullish(latitud, null),
+  origenLongitud: v.nullish(longitud, null),
+  destinoLatitud: v.nullish(latitud, null),
+  destinoLongitud: v.nullish(longitud, null),
   exportador: textoOpcional(160),
   direccionCargue: textoOpcional(300),
   direccionEntrega: textoOpcional(300),
@@ -213,6 +220,10 @@ export const Cotizacion = v.object({
       servicio,
       frontera: textoOpcional(80),
       distanciaKm: enteroOpcional,
+      origenLatitud: v.nullish(latitud, null),
+      origenLongitud: v.nullish(longitud, null),
+      destinoLatitud: v.nullish(latitud, null),
+      destinoLongitud: v.nullish(longitud, null),
     }),
     null,
   ),

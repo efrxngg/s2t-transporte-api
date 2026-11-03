@@ -15,6 +15,7 @@ import {
   cotizaciones,
   cotizacionLineas,
   expedientes,
+  type PuntoRuta,
   type RutaCotizada,
   solicitudes,
 } from "../../Shared/infrastructure/schema";
@@ -28,7 +29,14 @@ export type RutaEspecial = {
   servicio: "NACIONAL" | "INTERNACIONAL";
   frontera: string | null;
   distanciaKm: number | null;
+  // Punto elegido en el mapa para un extremo que no está en el catálogo.
+  origenLatitud?: number | null;
+  origenLongitud?: number | null;
+  destinoLatitud?: number | null;
+  destinoLongitud?: number | null;
 };
+
+type SolicitudGuardada = typeof solicitudes.$inferSelect;
 
 export type DatosCotizacion = {
   rutaId: number | null;
@@ -67,7 +75,7 @@ export class CotizacionesService {
       throw new ReglaIncumplida("Elija una ruta autorizada o describa una ruta especial", "RUTA_OBLIGATORIA");
     }
 
-    const ruta = await this.resolverRuta(datos, actual?.ruta ?? null);
+    const ruta = await this.resolverRuta(datos, actual?.ruta ?? null, solicitud);
     if (ruta.servicio !== solicitud.servicio) {
       throw new ReglaIncumplida(
         ruta.especial
@@ -340,7 +348,34 @@ export class CotizacionesService {
     return cot;
   }
 
-  private async resolverRuta(datos: DatosCotizacion, anterior: RutaCotizada | null): Promise<RutaCotizada> {
+  /**
+   * Ubicación de un tramo de la ruta especial: el punto que llegó, la localidad del catálogo con
+   * ese nombre o, si es el origen o el destino de la solicitud, el punto que se guardó con ella.
+   */
+  private async ubicar(
+    nombre: string,
+    punto: { latitud?: number | null; longitud?: number | null },
+    solicitud: SolicitudGuardada,
+  ): Promise<PuntoRuta> {
+    if (punto.latitud != null && punto.longitud != null) {
+      return { nombre, latitud: punto.latitud, longitud: punto.longitud };
+    }
+    const l = await this.parametros.localidadPorNombre(nombre);
+    if (l?.latitud != null && l.longitud != null) return { nombre, latitud: l.latitud, longitud: l.longitud };
+    if (nombre === solicitud.origen) {
+      return { nombre, latitud: solicitud.origenLatitud, longitud: solicitud.origenLongitud };
+    }
+    if (nombre === solicitud.destino) {
+      return { nombre, latitud: solicitud.destinoLatitud, longitud: solicitud.destinoLongitud };
+    }
+    return { nombre, latitud: null, longitud: null };
+  }
+
+  private async resolverRuta(
+    datos: DatosCotizacion,
+    anterior: RutaCotizada | null,
+    solicitud: SolicitudGuardada,
+  ): Promise<RutaCotizada> {
     if (datos.rutaEspecial) {
       const e = datos.rutaEspecial;
       const origen = e.origen.trim();
@@ -351,10 +386,17 @@ export class CotizacionesService {
       const po = paisDelTexto(origen, paises);
       const pd = paisDelTexto(destino, paises);
       const servicio = po && pd ? servicioEntre({ pais: po }, { pais: pd }) : e.servicio;
+      const intermedios = e.tramos.map((t) => t.trim()).filter((t) => t && t !== origen && t !== destino);
+      const puntos = [
+        await this.ubicar(origen, { latitud: e.origenLatitud, longitud: e.origenLongitud }, solicitud),
+        ...(await Promise.all(intermedios.map((t) => this.ubicar(t, {}, solicitud)))),
+        await this.ubicar(destino, { latitud: e.destinoLatitud, longitud: e.destinoLongitud }, solicitud),
+      ];
       return {
         rutaId: null,
         nombre: `${origen} → ${destino}`,
-        tramos: [origen, ...e.tramos.map((t) => t.trim()).filter((t) => t && t !== origen && t !== destino), destino],
+        tramos: [origen, ...intermedios, destino],
+        puntos,
         servicio,
         frontera: servicio === "INTERNACIONAL" ? (e.frontera?.trim() ?? null) : null,
         distanciaKm: e.distanciaKm,
@@ -366,10 +408,20 @@ export class CotizacionesService {
     if (!ruta.activo && anterior?.rutaId !== ruta.id) {
       throw new ReglaIncumplida(`La ruta ${ruta.nombre} no está activa`, "RUTA_INACTIVA");
     }
+    // Las coordenadas de cada parada se copian del catálogo tal como están al cotizar.
+    const ids = [ruta.origenId, ...ruta.intermedioIds, ruta.destinoId];
+    const puntos = await Promise.all(
+      ruta.tramos.map(async (nombre, i) => {
+        const id = ids[i];
+        const l = id != null ? await this.parametros.localidad(id) : null;
+        return { nombre, latitud: l?.latitud ?? null, longitud: l?.longitud ?? null };
+      }),
+    );
     return {
       rutaId: ruta.id,
       nombre: ruta.nombre,
       tramos: ruta.tramos,
+      puntos,
       servicio: ruta.servicio,
       frontera: ruta.frontera,
       distanciaKm: ruta.distanciaKm,

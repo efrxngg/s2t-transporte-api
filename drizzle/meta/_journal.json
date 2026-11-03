@@ -71,6 +71,13 @@
       "when": 1793665410046,
       "tag": "0009_ruta_preferida",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1793666764071,
+      "tag": "0010_coordenadas_solicitud",
+      "breakpoints": true
     }
   ]
 }
