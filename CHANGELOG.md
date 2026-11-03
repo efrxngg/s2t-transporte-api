@@ -2,6 +2,20 @@
 
 Formato de [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones con [SemVer](https://semver.org/lang/es/).
 
+## [0.10.0] - 2026-11-02
+
+### Añadido
+
+- Varias rutas entre el mismo origen y destino: una es la preferida (la que se sugiere en la solicitud y la cotización). La primera queda como preferida; `POST /rutas/:id/preferida` la cambia y, si se desactiva, otra activa toma su lugar. Cada cambio queda en la auditoría.
+- Cuando hay más de una ruta entre las mismas ciudades, el nombre dice por dónde va: «Manta → Cali vía Rumichaca» (paso de frontera, si no alcanza las paradas, o «(directa)»).
+- `GET /rutas/alternativas?origenId=&destinoId=&tipoVehiculoId=`: rutas activas entre dos localidades, la preferida primero, con la tarifa vigente del tipo de vehículo.
+- Migración `0009_ruta_preferida`: la ruta activa más antigua de cada origen y destino queda como preferida.
+
+### Corregido
+
+- El servicio nacional o internacional sale de los países también cuando una ciudad no está en el catálogo pero viene como «Ciudad, País» (así queda al elegirla en el mapa): una solicitud de Ecuador a Ecuador ya no queda como internacional.
+- En la ruta especial de la cotización, los países de origen y destino mandan sobre el servicio que llega; si no coincide con la solicitud, el error lo dice y pide corregir la solicitud.
+
 ## [0.9.0] - 2026-11-02
 
 ### Añadido
