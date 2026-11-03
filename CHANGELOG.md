@@ -2,6 +2,12 @@
 
 Formato de [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones con [SemVer](https://semver.org/lang/es/).
 
+## [0.9.0] - 2026-11-02
+
+### Añadido
+
+- `GET /clientes/:id/ultimas-condiciones?excluir=`: vigencia, forma de pago y tránsito de la última cotización al cliente (prefiere una ya enviada), para sugerirlas en la siguiente.
+
 ## [0.8.0] - 2026-11-02
 
 ### Añadido
