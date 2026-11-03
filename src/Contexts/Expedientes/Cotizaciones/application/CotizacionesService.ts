@@ -19,6 +19,7 @@ import {
   cotizacionLineas,
   expedientes,
   type PuntoRuta,
+  type RecorridoPropuesto,
   type RutaCotizada,
   solicitudes,
 } from "../../Shared/infrastructure/schema";
@@ -41,8 +42,23 @@ export type RutaEspecial = {
 
 type SolicitudGuardada = typeof solicitudes.$inferSelect;
 
-/** El recorrido con que Gerencia aprueba una ruta especial y cuánto tiempo vale. */
-export type RecorridoAprobado = DatosRuta & { uso: "UNICO" | "VIGENCIA" | "PERMANENTE" };
+/** Cuánto tiempo vale el recorrido de una ruta especial: lo decide Gerencia al aprobarla. */
+export type VigenciaDelRecorrido = {
+  uso: "UNICO" | "VIGENCIA" | "PERMANENTE";
+  vigenciaDesde?: string | null;
+  vigenciaHasta?: string | null;
+};
+
+type RecorridoAprobado = DatosRuta & VigenciaDelRecorrido;
+
+const SIN_RECORRIDO = {
+  recorridoPropuesto: null,
+  recorridoPropuestoPor: null,
+  recorridoPropuestoEn: null,
+  recorridoDevueltoNota: null,
+  recorridoDevueltoPor: null,
+  recorridoDevueltoEn: null,
+};
 
 export type DatosCotizacion = {
   rutaId: number | null;
@@ -90,6 +106,22 @@ export class CotizacionesService {
         "SERVICIO_DISTINTO",
       );
     }
+    // En la ruta especial, el equipo y el flete los propone Operaciones con el recorrido: lo que
+    // llegue de Comercial no cuenta. Sin propuesta, el flete queda pendiente.
+    const propuesta =
+      ruta.especial &&
+      actual?.recorridoPropuesto &&
+      actual.ruta.tramos[0] === ruta.tramos[0] &&
+      actual.ruta.tramos.at(-1) === ruta.tramos.at(-1)
+        ? actual.recorridoPropuesto
+        : null;
+    if (ruta.especial) {
+      datos = {
+        ...datos,
+        tipoVehiculoId: propuesta?.tipoVehiculoId ?? datos.tipoVehiculoId,
+        valorAjustado: propuesta?.valorFlete ?? null,
+      };
+    }
     const tipo = await this.parametros.tipoVehiculo(datos.tipoVehiculoId);
     const mismaCombinacion =
       actual?.ruta.rutaId === ruta.rutaId && actual?.tipoVehiculoId === tipo.id && !ruta.especial;
@@ -133,7 +165,13 @@ export class CotizacionesService {
     const requiereAprobacion = valorManual || ruta.especial;
 
     const faltantes: string[] = [];
-    if (calculo.flete == null) faltantes.push("Sin tarifa vigente: ingrese el valor manual del flete");
+    if (calculo.flete == null) {
+      faltantes.push(
+        ruta.especial
+          ? "El equipo y el flete de la ruta especial los propone Operaciones con el recorrido"
+          : "Sin tarifa vigente: ingrese el valor manual del flete",
+      );
+    }
     if (ivaPorcentaje == null) faltantes.push(`El IVA del servicio ${ruta.servicio.toLowerCase()} no está definido`);
 
     return {
@@ -175,6 +213,12 @@ export class CotizacionesService {
       aprobacionManual = mismoValor ? "APROBADO" : "PENDIENTE";
     }
 
+    const mismaEspecial =
+      !!actual?.ruta.especial &&
+      r.ruta.especial &&
+      actual.ruta.tramos[0] === r.ruta.tramos[0] &&
+      actual.ruta.tramos.at(-1) === r.ruta.tramos.at(-1);
+
     const momento = ahora();
     const valores = {
       ruta: r.ruta,
@@ -188,6 +232,8 @@ export class CotizacionesService {
       ...(aprobacionManual === "APROBADO"
         ? {}
         : { aprobacionManualPor: null, aprobacionManualEn: null, aprobacionManualNota: null }),
+      // El recorrido propuesto vale mientras la ruta especial una los mismos extremos.
+      ...(mismaEspecial ? {} : SIN_RECORRIDO),
       ivaPorcentaje: r.calculo.ivaPorcentaje,
       subtotal: r.calculo.subtotal,
       iva: r.calculo.iva,
@@ -239,35 +285,200 @@ export class CotizacionesService {
     return this.expedientes.detalle(expedienteId);
   }
 
-  /** Gerencia aprueba o rechaza el valor manual o la ruta especial antes de enviar. */
   /**
-   * Gerencia aprueba o rechaza el valor manual. Una ruta especial se aprueba con su recorrido
-   * (paradas, frontera, tránsito) para que no quede abierta: de un solo uso, solo para este
-   * expediente; con vigencia por fechas, o sin vencimiento. Las dos últimas entran al catálogo con
-   * la tarifa aprobada para el tipo de vehículo. La cotización pasa a usar ese recorrido.
+   * Operaciones propone el recorrido real de una ruta especial (localidades del catálogo,
+   * paradas, frontera y tránsito). No crea la ruta: queda en la cotización para que Gerencia la
+   * apruebe o la devuelva. Proponer de nuevo reemplaza la propuesta y borra la devolución.
+   */
+  async proponerRecorrido(
+    actor: Actor,
+    expedienteId: number,
+    entrada: DatosRuta & { tipoVehiculoId: number; valorFlete: string },
+  ) {
+    const cot = await this.especialPendiente(expedienteId);
+    const permisos = await this.permisosDe(actor);
+    if (!permisos.has("param.rutas.editar")) {
+      throw new Prohibido("Proponer el recorrido requiere el permiso param.rutas.editar", "SIN_PERMISO");
+    }
+    const { tipoVehiculoId, valorFlete, ...datos } = entrada;
+    if (!esNumeroPositivo(valorFlete)) {
+      throw new ReglaIncumplida("El flete debe ser mayor que cero", "VALOR_INVALIDO");
+    }
+    const tipo = await this.parametros.tipoVehiculo(tipoVehiculoId);
+    if (!tipo.activo) throw new ReglaIncumplida(`El tipo ${tipo.nombre} está inactivo`, "TIPO_INACTIVO");
+    const vista = await this.parametros.vistaPreviaRuta({ ...datos, vigenciaDesde: null, vigenciaHasta: null });
+    if (vista.servicio !== cot.ruta.servicio) {
+      throw new ReglaIncumplida(
+        `El recorrido es ${vista.servicio.toLowerCase()} y la cotización es ${cot.ruta.servicio.toLowerCase()}`,
+        "SERVICIO_DISTINTO",
+      );
+    }
+    const propuesta: RecorridoPropuesto = {
+      datos: {
+        origenId: vista.origenId,
+        destinoId: vista.destinoId,
+        intermedioIds: vista.intermedioIds,
+        operacion: vista.operacion,
+        distanciaKm: vista.distanciaKm,
+        transitoDias: vista.transitoDias,
+        paradas: vista.paradas,
+      },
+      nombre: vista.nombre,
+      tramos: vista.tramos,
+      puntos: vista.puntos,
+      servicio: vista.servicio,
+      frontera: vista.frontera,
+      tipoVehiculoId: tipo.id,
+      tipoVehiculoNombre: tipo.nombre,
+      valorFlete: usd(dec(valorFlete)),
+    };
+    await this.db.transaction(async (tx) => {
+      await tx
+        .update(cotizaciones)
+        .set({
+          ...SIN_RECORRIDO,
+          recorridoPropuesto: propuesta,
+          recorridoPropuestoPor: actor.usuarioId,
+          recorridoPropuestoEn: ahora(),
+        })
+        .where(eq(cotizaciones.id, cot.id));
+      await this.auditoria.registrar(
+        tx,
+        actor,
+        "cotizacion.recorrido.proponer",
+        "expediente",
+        expedienteId,
+        cot.recorridoPropuesto
+          ? {
+              recorrido: cot.recorridoPropuesto.tramos,
+              tipoVehiculo: cot.recorridoPropuesto.tipoVehiculoNombre,
+              flete: cot.recorridoPropuesto.valorFlete,
+            }
+          : null,
+        {
+          recorrido: propuesta.tramos,
+          transitoDias: propuesta.datos.transitoDias,
+          tipoVehiculo: propuesta.tipoVehiculoNombre,
+          flete: propuesta.valorFlete,
+        },
+      );
+    });
+    // Los valores de Operaciones pasan a la cotización (equipo, flete, tránsito y totales).
+    await this.guardar(actor, expedienteId, await this.datosActuales(cot, propuesta));
+    return this.expedientes.detalle(expedienteId);
+  }
+
+  /** Los datos con que se guardó la cotización especial, con lo que propuso Operaciones. */
+  private async datosActuales(
+    cot: Awaited<ReturnType<CotizacionesService["cotizacion"]>>,
+    propuesta: RecorridoPropuesto,
+  ): Promise<DatosCotizacion> {
+    const lineas = await this.db.select().from(cotizacionLineas).where(eq(cotizacionLineas.cotizacionId, cot.id));
+    const t = cot.ruta.tramos;
+    const extremo = (i: number) => cot.ruta.puntos?.at(i);
+    return {
+      rutaId: null,
+      rutaEspecial: {
+        origen: t[0] ?? "",
+        destino: t.at(-1) ?? "",
+        tramos: t.slice(1, -1),
+        servicio: cot.ruta.servicio,
+        frontera: cot.ruta.frontera,
+        distanciaKm: propuesta.datos.distanciaKm ?? cot.ruta.distanciaKm,
+        origenLatitud: extremo(0)?.latitud ?? null,
+        origenLongitud: extremo(0)?.longitud ?? null,
+        destinoLatitud: extremo(-1)?.latitud ?? null,
+        destinoLongitud: extremo(-1)?.longitud ?? null,
+      },
+      tipoVehiculoId: propuesta.tipoVehiculoId,
+      valorAjustado: propuesta.valorFlete,
+      lineas: lineas.map((l) => ({ descripcion: l.descripcion, cantidad: l.cantidad, valorUnitario: l.valorUnitario })),
+      vigenciaDias: cot.vigenciaDias,
+      formaPago: cot.formaPago,
+      transitoDias: propuesta.datos.transitoDias ?? cot.transitoDias,
+    };
+  }
+
+  /** Gerencia devuelve el recorrido propuesto a Operaciones con el motivo para corregirlo. */
+  async devolverRecorrido(actor: Actor, expedienteId: number, motivo: string) {
+    const cot = await this.especialPendiente(expedienteId);
+    if (!cot.recorridoPropuesto) {
+      throw new ReglaIncumplida("No hay un recorrido propuesto que devolver", "RECORRIDO_PENDIENTE");
+    }
+    if (!motivo.trim()) throw new ReglaIncumplida("La devolución exige un motivo", "MOTIVO_OBLIGATORIO");
+    await this.db.transaction(async (tx) => {
+      await tx
+        .update(cotizaciones)
+        .set({ recorridoDevueltoNota: motivo, recorridoDevueltoPor: actor.usuarioId, recorridoDevueltoEn: ahora() })
+        .where(eq(cotizaciones.id, cot.id));
+      await this.auditoria.registrar(
+        tx,
+        actor,
+        "cotizacion.recorrido.devolver",
+        "expediente",
+        expedienteId,
+        { recorrido: cot.recorridoPropuesto?.tramos },
+        { motivo },
+      );
+    });
+    return this.expedientes.detalle(expedienteId);
+  }
+
+  /** La cotización del expediente, si es una ruta especial que espera la decisión de Gerencia. */
+  private async especialPendiente(expedienteId: number) {
+    const exp = await this.expedientes.expediente(expedienteId);
+    const cot = await this.cotizacion(expedienteId);
+    if (exp.estado !== "SOLICITADO" || cot.estado !== "BORRADOR") {
+      throw new ReglaIncumplida("La cotización ya no se puede cambiar", "ESTADO_INVALIDO");
+    }
+    if (!cot.ruta.especial) throw new ReglaIncumplida("La cotización no es una ruta especial", "RUTA_NO_ESPECIAL");
+    if (cot.aprobacionManual !== "PENDIENTE") {
+      throw new ReglaIncumplida("La ruta especial ya no espera la aprobación de Gerencia", "ESTADO_INVALIDO");
+    }
+    return cot;
+  }
+
+  /**
+   * Gerencia aprueba o rechaza el valor manual. Una ruta especial se aprueba con el recorrido que
+   * propuso Operaciones (otra persona) y Gerencia decide cuánto tiempo vale: de un solo uso, solo
+   * para este expediente; con vigencia por fechas, o sin vencimiento. Las dos últimas entran al
+   * catálogo con la tarifa aprobada para el tipo de vehículo. La cotización pasa a usar ese recorrido.
    */
   async decidirValorManual(
     actor: Actor,
     expedienteId: number,
     aprobado: boolean,
     nota: string | null,
-    recorrido: RecorridoAprobado | null = null,
+    vigencia: VigenciaDelRecorrido | null = null,
   ) {
     const cot = await this.cotizacion(expedienteId);
     if (cot.aprobacionManual !== "PENDIENTE") {
       throw new ReglaIncumplida("La cotización no tiene un valor manual pendiente de aprobación", "ESTADO_INVALIDO");
     }
     if (!aprobado && !nota?.trim()) throw new ReglaIncumplida("El rechazo exige un motivo", "MOTIVO_OBLIGATORIO");
-    if (aprobado && cot.ruta.especial && !recorrido) {
-      throw new ReglaIncumplida(
-        "Para aprobar una ruta especial defina su recorrido y cuánto tiempo vale",
-        "RECORRIDO_OBLIGATORIO",
-      );
+    let recorrido: RecorridoAprobado | null = null;
+    if (aprobado && cot.ruta.especial) {
+      if (!cot.recorridoPropuesto) {
+        throw new ReglaIncumplida(
+          "Operaciones todavía no propone el recorrido de la ruta especial",
+          "RECORRIDO_PENDIENTE",
+        );
+      }
+      if (cot.recorridoDevueltoNota) {
+        throw new ReglaIncumplida(
+          "El recorrido se devolvió a Operaciones y espera su corrección",
+          "RECORRIDO_DEVUELTO",
+        );
+      }
+      if (cot.recorridoPropuestoPor === actor.usuarioId) {
+        throw new Prohibido("Quien propuso el recorrido no puede aprobarlo", "SEPARACION_FUNCIONES");
+      }
+      if (!vigencia) {
+        throw new ReglaIncumplida("Indique cuánto tiempo vale el recorrido", "VIGENCIA_OBLIGATORIA");
+      }
+      recorrido = { ...cot.recorridoPropuesto.datos, ...vigencia };
     }
-    if (aprobado && recorrido && !cot.ruta.especial) {
-      throw new ReglaIncumplida("Solo una ruta especial se aprueba con recorrido", "RUTA_NO_ESPECIAL");
-    }
-    const nueva = aprobado && recorrido ? await this.crearRecorrido(actor, expedienteId, cot, recorrido) : null;
+    const nueva = recorrido ? await this.crearRecorrido(actor, expedienteId, cot, recorrido) : null;
     await this.db.transaction(async (tx) => {
       await tx
         .update(cotizaciones)
@@ -304,10 +515,6 @@ export class CotizacionesService {
     cot: Awaited<ReturnType<CotizacionesService["cotizacion"]>>,
     recorrido: RecorridoAprobado,
   ) {
-    const permisos = await this.permisosDe(actor);
-    if (!permisos.has("param.rutas.editar")) {
-      throw new Prohibido("Crear el recorrido requiere el permiso param.rutas.editar", "SIN_PERMISO");
-    }
     const { uso, ...datos } = recorrido;
     if (uso === "VIGENCIA" && !datos.vigenciaHasta) {
       throw new ReglaIncumplida("Indique hasta cuándo vale el recorrido", "VIGENCIA_OBLIGATORIA");

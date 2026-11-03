@@ -85,6 +85,13 @@
       "when": 1793668099948,
       "tag": "0011_vigencia_rutas",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "6",
+      "when": 1793669145608,
+      "tag": "0012_recorrido_propuesto",
+      "breakpoints": true
     }
   ]
 }

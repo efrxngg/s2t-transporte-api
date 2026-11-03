@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: s2t-transporte-api
-  version: 0.12.0
+  version: 0.13.0
   description: Módulos expedientes y parámetros del Módulo de Transporte SCRUM2TRANS. Solo la llama s2t-consola-bff, que envía el usuario y el rol en X-User y X-Role.
 servers:
   - url: http://localhost:3002
@@ -5003,7 +5003,7 @@ paths:
     post:
       tags:
         - Expedientes
-      summary: Aprobar o rechazar el valor manual; la ruta especial se aprueba con su recorrido
+      summary: Aprobar o rechazar el valor manual; la ruta especial se aprueba con el recorrido propuesto y su vigencia
       operationId: postExpedientesIdCotizacionValorManual
       parameters:
         - name: id
@@ -5044,44 +5044,16 @@ paths:
                       maxLength: 500
                     - type: "null"
                   default: null
-                recorrido:
+                vigencia:
                   anyOf:
                     - type: object
                       properties:
-                        origenId:
-                          type: integer
-                          minimum: 1
-                        destinoId:
-                          type: integer
-                          minimum: 1
-                        intermedioIds:
-                          type: array
-                          items:
-                            type: integer
-                            minimum: 1
-                          default: *a3
-                        operacion:
-                          enum: *a4
+                        uso:
+                          enum:
+                            - UNICO
+                            - VIGENCIA
+                            - PERMANENTE
                           type: string
-                          default: PROPIA
-                        distanciaKm:
-                          anyOf:
-                            - type: integer
-                              minimum: 0
-                            - type: "null"
-                          default: null
-                        transitoDias:
-                          anyOf:
-                            - type: integer
-                              minimum: 0
-                            - type: "null"
-                          default: null
-                        paradas:
-                          anyOf:
-                            - type: integer
-                              minimum: 0
-                            - type: "null"
-                          default: null
                         vigenciaDesde:
                           anyOf:
                             - type: string
@@ -5094,20 +5066,149 @@ paths:
                               format: date
                             - type: "null"
                           default: null
-                        uso:
-                          enum:
-                            - UNICO
-                            - VIGENCIA
-                            - PERMANENTE
-                          type: string
                       required:
-                        - origenId
-                        - destinoId
                         - uso
                     - type: "null"
                   default: null
               required:
                 - aprobado
+  /expedientes/{id}/cotizacion/recorrido:
+    put:
+      tags:
+        - Expedientes
+      summary: Proponer el recorrido, el equipo y el flete de la ruta especial (Operaciones)
+      operationId: putExpedientesIdCotizacionRecorrido
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                origenId:
+                  type: integer
+                  minimum: 1
+                destinoId:
+                  type: integer
+                  minimum: 1
+                intermedioIds:
+                  type: array
+                  items:
+                    type: integer
+                    minimum: 1
+                  default: *a3
+                operacion:
+                  enum: *a4
+                  type: string
+                  default: PROPIA
+                distanciaKm:
+                  anyOf:
+                    - type: integer
+                      minimum: 0
+                    - type: "null"
+                  default: null
+                transitoDias:
+                  anyOf:
+                    - type: integer
+                      minimum: 0
+                    - type: "null"
+                  default: null
+                paradas:
+                  anyOf:
+                    - type: integer
+                      minimum: 0
+                    - type: "null"
+                  default: null
+                vigenciaDesde:
+                  anyOf:
+                    - type: string
+                      format: date
+                    - type: "null"
+                  default: null
+                vigenciaHasta:
+                  anyOf:
+                    - type: string
+                      format: date
+                    - type: "null"
+                  default: null
+                tipoVehiculoId:
+                  type: integer
+                  minimum: 1
+                valorFlete:
+                  type: string
+                  pattern: ^\d+(\.\d{1,4})?$
+              required:
+                - origenId
+                - destinoId
+                - tipoVehiculoId
+                - valorFlete
+  /expedientes/{id}/cotizacion/recorrido/devolucion:
+    post:
+      tags:
+        - Expedientes
+      summary: Devolver el recorrido propuesto a Operaciones con el motivo
+      operationId: postExpedientesIdCotizacionRecorridoDevolucion
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+      responses:
+        "201":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                motivo:
+                  type: string
+                  minLength: 1
+                  maxLength: 500
+              required:
+                - motivo
   /expedientes/{id}/cotizacion/envio:
     post:
       tags:

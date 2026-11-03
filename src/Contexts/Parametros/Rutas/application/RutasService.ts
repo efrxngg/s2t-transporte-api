@@ -148,6 +148,22 @@ export class RutasService {
     });
   }
 
+  /**
+   * Cómo quedaría una ruta con estos datos, sin crearla: valida las localidades, el servicio y la
+   * frontera, y trae las coordenadas de cada tramo. Sirve para proponer un recorrido.
+   */
+  async vistaPrevia(datos: DatosRuta) {
+    const valores = await this.normalizar(datos, null);
+    const ids = [valores.origenId, ...valores.intermedioIds, valores.destinoId];
+    const puntos = await Promise.all(
+      valores.tramos.map(async (nombre, i) => {
+        const l = await this.localidades.obtener(ids[i] as number);
+        return { nombre, latitud: l.latitud, longitud: l.longitud };
+      }),
+    );
+    return { ...valores, puntos };
+  }
+
   private async leer(tx: Tx, id: number) {
     const [ruta] = await tx.select().from(rutas).where(eq(rutas.id, id));
     if (!ruta) throw new NoEncontrado("Ruta", id);

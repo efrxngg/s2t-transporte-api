@@ -150,13 +150,33 @@ export function rutasDeExpedientes(app: Hono<Env>, k: Contenedor) {
     d.json(
       "post",
       "/expedientes/:id/cotizacion/valor-manual",
-      "Aprobar o rechazar el valor manual; la ruta especial se aprueba con su recorrido",
+      "Aprobar o rechazar el valor manual; la ruta especial se aprueba con el recorrido propuesto y su vigencia",
       S.DecisionValorManual,
     ),
     async (c) => {
-      const { aprobado, nota, recorrido } = c.req.valid("json");
-      return c.json(await k.cotizaciones.decidirValorManual(c.get("actor"), idParam(c), aprobado, nota, recorrido));
+      const { aprobado, nota, vigencia } = c.req.valid("json");
+      return c.json(await k.cotizaciones.decidirValorManual(c.get("actor"), idParam(c), aprobado, nota, vigencia));
     },
+  );
+  app.put(
+    "/expedientes/:id/cotizacion/recorrido",
+    d.json(
+      "put",
+      "/expedientes/:id/cotizacion/recorrido",
+      "Proponer el recorrido, el equipo y el flete de la ruta especial (Operaciones)",
+      S.PropuestaRecorrido,
+    ),
+    async (c) => c.json(await k.cotizaciones.proponerRecorrido(c.get("actor"), idParam(c), c.req.valid("json"))),
+  );
+  app.post(
+    "/expedientes/:id/cotizacion/recorrido/devolucion",
+    d.json(
+      "post",
+      "/expedientes/:id/cotizacion/recorrido/devolucion",
+      "Devolver el recorrido propuesto a Operaciones con el motivo",
+      S.Motivo,
+    ),
+    async (c) => c.json(await k.cotizaciones.devolverRecorrido(c.get("actor"), idParam(c), c.req.valid("json").motivo)),
   );
   app.post(
     "/expedientes/:id/cotizacion/envio",

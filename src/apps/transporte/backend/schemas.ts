@@ -65,6 +65,9 @@ export const Ruta = v.object({
   vigenciaHasta: v.nullish(fecha, null),
 });
 
+// Lo que Operaciones propone para una ruta especial: el recorrido, el equipo y el flete.
+export const PropuestaRecorrido = v.object({ ...Ruta.entries, tipoVehiculoId: id, valorFlete: decimal });
+
 export const Tarifa = v.object({
   rutaId: id,
   tipoVehiculoId: id,
@@ -237,12 +240,20 @@ export const Cotizacion = v.object({
   transitoDias: enteroOpcional,
 });
 
-// Al aprobar una ruta especial, Gerencia define su recorrido: de un solo uso (este expediente),
-// con vigencia por fechas o sin vencimiento. Con vigencia o sin vencimiento también crea la tarifa.
+// Al aprobar una ruta especial, Gerencia decide cuánto vale el recorrido que propuso Operaciones:
+// de un solo uso (este expediente), con vigencia por fechas o sin vencimiento. Con vigencia o sin
+// vencimiento también se crea la tarifa.
 export const DecisionValorManual = v.object({
   aprobado: v.boolean(),
   nota: textoOpcional(500),
-  recorrido: v.nullish(v.object({ ...Ruta.entries, uso: v.picklist(["UNICO", "VIGENCIA", "PERMANENTE"]) }), null),
+  vigencia: v.nullish(
+    v.object({
+      uso: v.picklist(["UNICO", "VIGENCIA", "PERMANENTE"]),
+      vigenciaDesde: v.nullish(fecha, null),
+      vigenciaHasta: v.nullish(fecha, null),
+    }),
+    null,
+  ),
 });
 
 export const Asignacion = v.object({ unidadId: id, choferId: id, auxiliarId: v.nullish(id, null) });

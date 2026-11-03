@@ -396,7 +396,7 @@ describe("Coordenadas de la solicitud y de la ruta cotizada", () => {
   });
 });
 
-describe("Ruta especial aprobada con su recorrido", () => {
+describe("Ruta especial: Operaciones propone el recorrido y Gerencia lo aprueba", () => {
   let guaranda: number;
 
   /** Solicitud de Manta a Guaranda (no catalogada) cotizada como ruta especial con valor manual. */
@@ -423,30 +423,71 @@ describe("Ruta especial aprobada con su recorrido", () => {
     return exp.json as { id: number; numero: string };
   }
 
-  test("sin recorrido no se aprueba una ruta especial", async () => {
-    const nueva = await api.gerencia.post("/localidades", {
+  const proponer = (id: number, extra: Record<string, unknown> = {}) =>
+    api.operaciones.put(`/expedientes/${id}/cotizacion/recorrido`, {
+      origenId: ids.Manta,
+      destinoId: guaranda,
+      intermedioIds: [ids.Quevedo],
+      transitoDias: 2,
+      tipoVehiculoId: 1,
+      valorFlete: "950",
+      ...extra,
+    });
+  const aprobar = (id: number, vigencia: Record<string, unknown>) =>
+    api.gerencia.post(`/expedientes/${id}/cotizacion/valor-manual`, { aprobado: true, vigencia });
+
+  test("sin recorrido propuesto, Gerencia no aprueba; Operaciones lo propone y Gerencia lo ve", async () => {
+    const nueva = await api.operaciones.post("/localidades", {
       ciudad: "Guaranda",
       provincia: "Bolívar",
       pais: "Ecuador",
     });
     guaranda = nueva.json.id;
     const exp = await especialAGuaranda();
-    const r = await api.gerencia.post(`/expedientes/${exp.id}/cotizacion/valor-manual`, { aprobado: true });
-    expect(r.json.error.codigo).toBe("RECORRIDO_OBLIGATORIO");
+    const antes = await aprobar(exp.id, { uso: "UNICO" });
+    expect(antes.json.error.codigo).toBe("RECORRIDO_PENDIENTE");
+    const tablero = await api.operaciones.get("/tablero");
+    expect(tablero.json.atencion.recorridosPorDefinir.map((e: { id: number }) => e.id)).toContain(exp.id);
+    expect(tablero.json.atencion.valoresManuales.map((e: { id: number }) => e.id)).not.toContain(exp.id);
+
+    const r = await proponer(exp.id);
+    expect(r.status).toBe(200);
+    expect(r.json.cotizacion.recorridoPropuesto).toMatchObject({ tramos: ["Manta", "Quevedo", "Guaranda"] });
+    expect(r.json.cotizacion.recorridoPropuesto.puntos[0]).toMatchObject({ nombre: "Manta", latitud: -0.9677 });
+    expect(r.json.cotizacion.recorridoPropuestoPor.nombre).toBeTruthy();
+    // El equipo y el flete de Operaciones pasan a la cotización; la ruta sigue especial.
+    expect(r.json.cotizacion).toMatchObject({ valorAjustado: "950.00", tipoVehiculoId: 1, transitoDias: 2 });
+    expect(r.json.cotizacion.subtotal).toBe("950.00");
+    expect(r.json.cotizacion.ruta.especial).toBe(true);
+    expect((await api.comercial.get(`/rutas/sugerida?origenId=${ids.Manta}&destinoId=${guaranda}`)).json).toBeNull();
+    const despues = await api.gerencia.get("/tablero");
+    expect(despues.json.atencion.valoresManuales.map((e: { id: number }) => e.id)).toContain(exp.id);
   });
 
-  test("de un solo uso: la cotización pasa al recorrido y no se ofrece a otros expedientes", async () => {
+  test("Comercial no propone recorridos y el recorrido debe ser del servicio de la cotización", async () => {
     const exp = await especialAGuaranda();
-    const r = await api.gerencia.post(`/expedientes/${exp.id}/cotizacion/valor-manual`, {
-      aprobado: true,
-      recorrido: {
-        uso: "UNICO",
-        origenId: ids.Manta,
-        destinoId: guaranda,
-        intermedioIds: [ids.Quevedo],
-        transitoDias: 2,
-      },
+    const comercial = await api.comercial.put(`/expedientes/${exp.id}/cotizacion/recorrido`, {
+      origenId: ids.Manta,
+      destinoId: guaranda,
+      tipoVehiculoId: 1,
+      valorFlete: "950",
     });
+    expect(comercial.status).toBe(403);
+    const otro = await proponer(exp.id, { destinoId: ids.Cali, intermedioIds: [ids.Rumichaca] });
+    expect(otro.json.error.codigo).toBe("SERVICIO_DISTINTO");
+  });
+
+  test("Gerencia devuelve el recorrido; corregido, lo aprueba de un solo uso", async () => {
+    const exp = await especialAGuaranda();
+    await proponer(exp.id, { intermedioIds: [] });
+    const devuelto = await api.gerencia.post(`/expedientes/${exp.id}/cotizacion/recorrido/devolucion`, {
+      motivo: "Debe pasar por Quevedo",
+    });
+    expect(devuelto.json.cotizacion.recorridoDevueltoNota).toBe("Debe pasar por Quevedo");
+    expect((await aprobar(exp.id, { uso: "UNICO" })).json.error.codigo).toBe("RECORRIDO_DEVUELTO");
+
+    await proponer(exp.id);
+    const r = await aprobar(exp.id, { uso: "UNICO" });
     expect(r.status).toBe(200);
     const ruta = r.json.cotizacion.ruta;
     expect(ruta).toMatchObject({ especial: false, tramos: ["Manta", "Quevedo", "Guaranda"] });
@@ -457,10 +498,6 @@ describe("Ruta especial aprobada con su recorrido", () => {
     expect(propias.json.map((x: { id: number }) => x.id)).toContain(ruta.rutaId);
     const otras = await api.comercial.get("/rutas?activas=true");
     expect(otras.json.map((x: { id: number }) => x.id)).not.toContain(ruta.rutaId);
-    const sugerida = await api.comercial.get(`/rutas/sugerida?origenId=${ids.Manta}&destinoId=${guaranda}`);
-    expect(sugerida.json).toBeNull();
-
-    // La misma cotización se vuelve a guardar sin perder la aprobación; otra no puede usar el recorrido.
     const otra = await api.comercial.post("/expedientes", conLocalidades("Manta", "Cali", { destinoId: guaranda }));
     const ajena = await api.comercial.put(`/expedientes/${otra.json.id}/cotizacion`, {
       rutaId: ruta.rutaId,
@@ -471,17 +508,23 @@ describe("Ruta especial aprobada con su recorrido", () => {
     expect(ajena.json.error.codigo).toBe("RUTA_DE_OTRO_EXPEDIENTE");
   });
 
+  test("quien propuso el recorrido no lo aprueba", async () => {
+    const exp = await especialAGuaranda();
+    await api.gerencia.put(`/expedientes/${exp.id}/cotizacion/recorrido`, {
+      origenId: ids.Manta,
+      destinoId: guaranda,
+      tipoVehiculoId: 1,
+      valorFlete: "900",
+    });
+    const r = await aprobar(exp.id, { uso: "UNICO" });
+    expect(r.status).toBe(403);
+    expect(r.json.error.codigo).toBe("SEPARACION_FUNCIONES");
+  });
+
   test("con vigencia: entra al catálogo con la tarifa aprobada y se sugiere mientras vale", async () => {
     const exp = await especialAGuaranda();
-    const r = await api.gerencia.post(`/expedientes/${exp.id}/cotizacion/valor-manual`, {
-      aprobado: true,
-      recorrido: {
-        uso: "VIGENCIA",
-        origenId: ids.Manta,
-        destinoId: guaranda,
-        vigenciaHasta: "2099-12-31",
-      },
-    });
+    await proponer(exp.id, { intermedioIds: [] });
+    const r = await aprobar(exp.id, { uso: "VIGENCIA", vigenciaHasta: "2099-12-31" });
     expect(r.status).toBe(200);
     const rutaId = r.json.cotizacion.ruta.rutaId;
     const sugerida = await api.comercial.get(`/rutas/sugerida?origenId=${ids.Manta}&destinoId=${guaranda}`);
@@ -491,19 +534,50 @@ describe("Ruta especial aprobada con su recorrido", () => {
     );
     expect(alternativas.json[0].tarifa.valor).toBe("950.00");
 
-    // Vencida, ya no se ofrece.
     const ruta = (await api.gerencia.get("/rutas")).json.find((x: { id: number }) => x.id === rutaId);
     await api.gerencia.put(`/rutas/${rutaId}`, { ...ruta, vigenciaDesde: "2020-01-01", vigenciaHasta: "2020-12-31" });
     const despues = await api.comercial.get(`/rutas/sugerida?origenId=${ids.Manta}&destinoId=${guaranda}`);
     expect(despues.json).toBeNull();
   });
 
-  test("el recorrido debe ser del servicio de la cotización", async () => {
+  test("Comercial no cambia el flete de la ruta especial: manda lo que propuso Operaciones", async () => {
     const exp = await especialAGuaranda();
-    const r = await api.gerencia.post(`/expedientes/${exp.id}/cotizacion/valor-manual`, {
-      aprobado: true,
-      recorrido: { uso: "PERMANENTE", origenId: ids.Manta, destinoId: ids.Cali, intermedioIds: [ids.Rumichaca] },
+    await proponer(exp.id);
+    const r = await api.comercial.put(`/expedientes/${exp.id}/cotizacion`, {
+      rutaId: null,
+      rutaEspecial: {
+        origen: "Manta, Ecuador",
+        destino: "Guaranda, Ecuador",
+        tramos: [],
+        servicio: "NACIONAL",
+        frontera: null,
+        distanciaKm: null,
+      },
+      tipoVehiculoId: 2,
+      valorAjustado: "5000",
+      lineas: [],
     });
-    expect(r.json.error.codigo).toBe("SERVICIO_DISTINTO");
+    expect(r.json.cotizacion).toMatchObject({ valorAjustado: "950.00", tipoVehiculoId: 1 });
+    expect(r.json.cotizacion.recorridoPropuesto).not.toBeNull();
+  });
+
+  test("si Comercial cambia los extremos de la ruta especial, la propuesta se descarta", async () => {
+    const exp = await especialAGuaranda();
+    await proponer(exp.id);
+    const cambio = await api.comercial.put(`/expedientes/${exp.id}/cotizacion`, {
+      rutaId: null,
+      rutaEspecial: {
+        origen: "Quevedo, Ecuador",
+        destino: "Guaranda, Ecuador",
+        tramos: [],
+        servicio: "NACIONAL",
+        frontera: null,
+        distanciaKm: null,
+      },
+      tipoVehiculoId: 1,
+      valorAjustado: "950",
+      lineas: [],
+    });
+    expect(cambio.json.cotizacion.recorridoPropuesto).toBeNull();
   });
 });

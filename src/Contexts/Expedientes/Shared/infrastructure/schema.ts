@@ -131,6 +131,31 @@ export type RutaCotizada = {
   especial: boolean;
 };
 
+/**
+ * Recorrido que Operaciones propone para una ruta especial, antes de que Gerencia lo apruebe:
+ * los ids de las localidades y cómo se ve (nombre, tramos y puntos) al proponerlo.
+ */
+export type RecorridoPropuesto = {
+  datos: {
+    origenId: number;
+    destinoId: number;
+    intermedioIds: number[];
+    operacion: "PROPIA" | "SUBCONTRATADA" | "MIXTA";
+    distanciaKm: number | null;
+    transitoDias: number | null;
+    paradas: number | null;
+  };
+  nombre: string;
+  tramos: string[];
+  puntos: PuntoRuta[];
+  servicio: "NACIONAL" | "INTERNACIONAL";
+  frontera: string | null;
+  // El equipo y el flete también los define Operaciones: Comercial no los escribe.
+  tipoVehiculoId: number;
+  tipoVehiculoNombre: string;
+  valorFlete: string;
+};
+
 export const cotizaciones = sqliteTable("exp_cotizaciones", {
   id: integer("id").primaryKey({ autoIncrement: true }),
   expedienteId: integer("expediente_id").notNull().unique(),
@@ -148,6 +173,13 @@ export const cotizaciones = sqliteTable("exp_cotizaciones", {
   aprobacionManualPor: integer("aprobacion_manual_por"),
   aprobacionManualEn: text("aprobacion_manual_en"),
   aprobacionManualNota: text("aprobacion_manual_nota"),
+  // Ruta especial: Operaciones propone el recorrido y Gerencia lo aprueba o lo devuelve.
+  recorridoPropuesto: text("recorrido_propuesto", { mode: "json" }).$type<RecorridoPropuesto>(),
+  recorridoPropuestoPor: integer("recorrido_propuesto_por"),
+  recorridoPropuestoEn: text("recorrido_propuesto_en"),
+  recorridoDevueltoNota: text("recorrido_devuelto_nota"),
+  recorridoDevueltoPor: integer("recorrido_devuelto_por"),
+  recorridoDevueltoEn: text("recorrido_devuelto_en"),
   ivaPorcentaje: text("iva_porcentaje"),
   subtotal: text("subtotal"),
   iva: text("iva"),

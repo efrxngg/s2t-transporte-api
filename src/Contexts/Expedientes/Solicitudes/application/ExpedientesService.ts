@@ -257,6 +257,8 @@ export class ExpedientesService {
         cot?.enviadaPor,
         cot?.aceptadaPor,
         cot?.aprobacionManualPor,
+        cot?.recorridoPropuestoPor,
+        cot?.recorridoDevueltoPor,
         asignacion?.verificadoPor,
         ...listaAdjuntos.map((a) => a.subidoPor),
       ].filter((x): x is number => x != null),
@@ -298,6 +300,8 @@ export class ExpedientesService {
             enviadaPor: usuario(cot.enviadaPor),
             aceptadaPor: usuario(cot.aceptadaPor),
             aprobacionManualPor: usuario(cot.aprobacionManualPor),
+            recorridoPropuestoPor: usuario(cot.recorridoPropuestoPor),
+            recorridoDevueltoPor: usuario(cot.recorridoDevueltoPor),
           }
         : null,
       asignacion: asignacion ? { ...asignacion, verificadoPor: usuario(asignacion.verificadoPor) } : null,

@@ -27,6 +27,10 @@ export class ParametrosFacade {
     return this.rutas.crear(actor, datos, uso);
   }
 
+  vistaPreviaRuta(datos: DatosRuta) {
+    return this.rutas.vistaPrevia(datos);
+  }
+
   guardarTarifa(actor: Actor, datos: DatosTarifa) {
     return this.tarifas.guardar(actor, datos);
   }

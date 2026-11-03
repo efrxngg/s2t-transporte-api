@@ -61,7 +61,20 @@ export class TableroService {
         tipoCarga: sol.tipoCarga,
         pesoKg: sol.pesoKg,
         cotizacion: cot
-          ? { numero: cot.numero, estado: cot.estado, total: cot.total, aprobacionManual: cot.aprobacionManual }
+          ? {
+              numero: cot.numero,
+              estado: cot.estado,
+              total: cot.total,
+              aprobacionManual: cot.aprobacionManual,
+              // Ruta especial: SIN propuesta, PROPUESTO (lo ve Gerencia) o DEVUELTO a Operaciones.
+              recorrido: !cot.ruta.especial
+                ? null
+                : !cot.recorridoPropuesto
+                  ? ("SIN" as const)
+                  : cot.recorridoDevueltoNota
+                    ? ("DEVUELTO" as const)
+                    : ("PROPUESTO" as const),
+            }
           : null,
         verificacion: asig
           ? {
@@ -95,7 +108,18 @@ export class TableroService {
     const atencion = {
       porVerificar: abiertos.filter((e) => e.cotizacion && !e.verificacion?.completa),
       porAprobar: abiertos.filter((e) => e.estado === "COTIZADO" && e.verificacion?.completa === true),
-      valoresManuales: abiertos.filter((e) => e.cotizacion?.aprobacionManual === "PENDIENTE"),
+      // A Gerencia le llega cuando hay algo que decidir: el valor manual o el recorrido propuesto.
+      valoresManuales: abiertos.filter(
+        (e) =>
+          e.cotizacion?.aprobacionManual === "PENDIENTE" &&
+          (e.cotizacion.recorrido == null || e.cotizacion.recorrido === "PROPUESTO"),
+      ),
+      // A Operaciones: rutas especiales sin recorrido o con el recorrido devuelto por Gerencia.
+      recorridosPorDefinir: abiertos.filter(
+        (e) =>
+          e.cotizacion?.aprobacionManual === "PENDIENTE" &&
+          (e.cotizacion.recorrido === "SIN" || e.cotizacion.recorrido === "DEVUELTO"),
+      ),
       documentosPorVencer: [
         ...(await this.parametros.documentosPorVencer()),
         ...(await this.clientes.documentosPorVencer()),
