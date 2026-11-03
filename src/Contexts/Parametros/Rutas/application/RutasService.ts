@@ -23,6 +23,8 @@ export type DatosRuta = {
   paradas: number | null;
   vigenciaDesde?: string | null;
   vigenciaHasta?: string | null;
+  /** Condiciones de pago con que la ruta es viable; vacía = todas. */
+  condicionesPagoIds?: number[];
 };
 
 /** Recorrido de un solo uso: el expediente cuya ruta especial lo originó. */
@@ -257,6 +259,7 @@ export class RutasService {
       paradas: datos.paradas,
       vigenciaDesde,
       vigenciaHasta,
+      condicionesPagoIds: [...new Set(datos.condicionesPagoIds ?? [])],
     };
   }
 }

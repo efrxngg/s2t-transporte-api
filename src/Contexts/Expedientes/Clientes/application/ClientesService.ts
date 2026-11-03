@@ -101,6 +101,34 @@ export class ClientesService {
     };
   }
 
+  /**
+   * Condiciones de pago a crédito que Gerencia le autoriza al cliente (su límite de crédito). Las
+   * de contado o anticipo valen siempre y no hace falta marcarlas.
+   */
+  async guardarCondicionesPago(actor: Actor, id: number, condicionesPagoIds: number[]) {
+    const anterior = await this.obtener(id);
+    const catalogo = await this.parametros.condicionesPago();
+    const ids = [...new Set(condicionesPagoIds)];
+    const desconocida = ids.find((x) => !catalogo.some((c) => c.id === x));
+    if (desconocida != null) throw new NoEncontrado("Condición de pago", desconocida);
+    await this.db.transaction(async (tx) => {
+      await tx
+        .update(clientes)
+        .set({ condicionesPagoIds: ids, actualizadoPor: actor.usuarioId, actualizadoEn: ahora() })
+        .where(eq(clientes.id, id));
+      await this.auditoria.registrar(
+        tx,
+        actor,
+        "cliente.condiciones_pago",
+        "cliente",
+        id,
+        { condicionesPagoIds: anterior.condicionesPagoIds },
+        { condicionesPagoIds: ids },
+      );
+    });
+    return this.ficha(id);
+  }
+
   async crear(actor: Actor, datos: DatosClienteNuevo) {
     const cliente = await this.db.transaction((tx) => this.crearProspecto(tx, actor, datos));
     return this.ficha(cliente.id);

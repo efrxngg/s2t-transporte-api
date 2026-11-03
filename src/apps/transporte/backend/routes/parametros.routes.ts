@@ -206,6 +206,41 @@ export function rutasDeParametros(app: Hono<Env>, k: Contenedor) {
       return c.json(await k.rutas.cambiarEstado(c.get("actor"), idParam(c), activo, motivo));
     },
   );
+  const cm = documentador("Condiciones comerciales");
+  app.get(
+    "/condiciones-pago",
+    cm.op("get", "/condiciones-pago", "Condiciones de pago (activas=true para ofrecer)"),
+    async (c) => c.json(await k.comercial.condicionesPago(c.req.query("activas") === "true")),
+  );
+  app.post(
+    "/condiciones-pago",
+    cm.json("post", "/condiciones-pago", "Crear condición de pago", S.CondicionPago),
+    async (c) => c.json(await k.comercial.crearCondicionPago(c.get("actor"), c.req.valid("json")), 201),
+  );
+  app.put(
+    "/condiciones-pago/:id",
+    cm.json("put", "/condiciones-pago/:id", "Editar condición de pago", S.CondicionPago),
+    async (c) => c.json(await k.comercial.editarCondicionPago(c.get("actor"), idParam(c), c.req.valid("json"))),
+  );
+  app.post(
+    "/condiciones-pago/:id/estado",
+    cm.json("post", "/condiciones-pago/:id/estado", "Activar o desactivar condición de pago", S.CambioEstado),
+    async (c) => {
+      const { activo, motivo } = c.req.valid("json");
+      return c.json(await k.comercial.cambiarEstadoCondicionPago(c.get("actor"), idParam(c), activo, motivo));
+    },
+  );
+  app.get(
+    "/ofertas/vigencia",
+    cm.op("get", "/ofertas/vigencia", "Vigencia sugerida y máxima de las ofertas"),
+    async (c) => c.json(await k.comercial.ajustesOferta()),
+  );
+  app.put(
+    "/ofertas/vigencia",
+    cm.json("put", "/ofertas/vigencia", "Cambiar la vigencia sugerida y máxima de las ofertas", S.AjustesOferta),
+    async (c) => c.json(await k.comercial.guardarAjustesOferta(c.get("actor"), c.req.valid("json"))),
+  );
+
   app.get("/tarifas", r.op("get", "/tarifas", "Tabla ruta × tipo de vehículo"), async (c) =>
     c.json(await k.tarifas.matriz()),
   );

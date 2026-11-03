@@ -459,6 +459,9 @@ export async function sembrar(db: Db, opciones: { conEjemplo?: boolean; hoy?: st
         creadoEn: momento,
       },
     ]);
+    // Los clientes de ejemplo tienen autorizado el crédito del catálogo (lo carga la migración 0014).
+    const credito = (await tx.select().from(t.condicionesPago)).filter((c) => c.dias > 0).map((c) => c.id);
+    await tx.update(t.clientes).set({ condicionesPagoIds: credito });
     if (!herrapartes) throw new Error("cliente");
 
     // ---------- Expediente de ejemplo ----------

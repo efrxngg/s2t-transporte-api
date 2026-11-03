@@ -11,10 +11,11 @@ import type { Auditoria } from "../../../Shared/application/Auditoria";
 import type { Actor } from "../../../Shared/domain/Actor";
 import { dec, esNumeroPositivo, usd } from "../../../Shared/domain/Dinero";
 import { NoEncontrado, Prohibido, ReglaIncumplida } from "../../../Shared/domain/errors";
-import { ahora, anio, hoy } from "../../../Shared/domain/Fecha";
+import { ahora, anio, diasEntre, hoy } from "../../../Shared/domain/Fecha";
 import type { Db } from "../../../Shared/infrastructure/persistence/db";
 import { numeroCotizacion } from "../../Shared/infrastructure/Numeracion";
 import {
+  clientes,
   cotizaciones,
   cotizacionLineas,
   expedientes,
@@ -67,9 +68,14 @@ export type DatosCotizacion = {
   valorAjustado: string | null;
   lineas: LineaCotizacion[];
   vigenciaDias: number | null;
+  /** Condición de pago del catálogo; sin ella se busca por el nombre en formaPago. */
+  condicionPagoId?: number | null;
   formaPago: string | null;
-  transitoDias: number | null;
+  /** Ya no se escribe: sale de la ruta o del recorrido propuesto por Operaciones. */
+  transitoDias?: number | null;
 };
+
+const fechaCorta = (f: string) => f.split("-").reverse().join("/");
 
 /** Permisos del rol con que entró el usuario; los resuelve el módulo de accesos. */
 export type PermisosDe = (actor: Actor) => Promise<Set<string>>;
@@ -161,10 +167,102 @@ export class CotizacionesService {
         ? actual.ivaPorcentaje
         : await this.parametros.ivaVigente(ruta.servicio);
 
-    const calculo = calcularCotizacion({ valorPropuesto, valorAjustado, lineas: datos.lineas, ivaPorcentaje });
-    const requiereAprobacion = valorManual || ruta.especial;
+    // Forma de pago: las de contado o anticipo valen para todos; las de crédito, solo si Gerencia se
+    // las autorizó al cliente. Si la ruta (o el recorrido especial) admite solo algunas, también
+    // cuenta. Fuera de eso se puede ofrecer, pero pasa por la aprobación de Gerencia.
+    const [cliente] = await this.db.select().from(clientes).where(eq(clientes.id, solicitud.clienteId));
+    const rutaCatalogo = ruta.rutaId != null ? await this.parametros.ruta(ruta.rutaId) : null;
+    const condiciones = await this.parametros.condicionesPago();
+    const admitidas = ruta.especial
+      ? (propuesta?.datos.condicionesPagoIds ?? [])
+      : (rutaCatalogo?.condicionesPagoIds ?? []);
+    const autorizadas = cliente?.condicionesPagoIds ?? [];
+    const motivoNoPermitida = (c: (typeof condiciones)[number]) =>
+      c.dias > 0 && !autorizadas.includes(c.id)
+        ? `${cliente?.razonSocial ?? "El cliente"} no tiene autorizado ${c.nombre.toLowerCase()}`
+        : admitidas.length > 0 && !admitidas.includes(c.id)
+          ? `la ruta no admite ${c.nombre.toLowerCase()}`
+          : null;
+    const porNombre = datos.formaPago?.trim().toLowerCase();
+    const elegida =
+      datos.condicionPagoId != null
+        ? condiciones.find((c) => c.id === datos.condicionPagoId)
+        : porNombre
+          ? condiciones.find((c) => c.nombre.toLowerCase() === porNombre)
+          : undefined;
+    if (datos.condicionPagoId != null && !elegida) throw new NoEncontrado("Condición de pago", datos.condicionPagoId);
+    if (!elegida && porNombre) {
+      throw new ReglaIncumplida(
+        `«${datos.formaPago}» no es una condición de pago del catálogo`,
+        "FORMA_PAGO_DESCONOCIDA",
+      );
+    }
+    if (elegida && !elegida.activo && actual?.condicionPagoId !== elegida.id) {
+      throw new ReglaIncumplida(`La condición de pago ${elegida.nombre} no está activa`, "CONDICION_INACTIVA");
+    }
+    const excepcionPago = elegida ? motivoNoPermitida(elegida) : null;
+    const opcionesPago = condiciones
+      .filter((c) => c.activo || c.id === elegida?.id)
+      .map((c) => {
+        const motivo = motivoNoPermitida(c);
+        return {
+          id: c.id,
+          nombre: c.nombre,
+          dias: c.dias,
+          recargoPorcentaje: c.recargoPorcentaje,
+          permitida: !motivo,
+          motivo,
+        };
+      });
+
+    const calculo = calcularCotizacion({
+      valorPropuesto,
+      valorAjustado,
+      lineas: datos.lineas,
+      ivaPorcentaje,
+      recargoPorcentaje: elegida?.recargoPorcentaje ?? null,
+    });
+    const requiereAprobacion = valorManual || ruta.especial || excepcionPago != null;
+
+    // Vigencia de la oferta: hasta el máximo de Gerencia y nunca más allá de cuando vencen la ruta
+    // o la tarifa con que se cotiza.
+    const fechaHoy = hoy();
+    const ajustesOferta = await this.parametros.ajustesOferta();
+    const tarifaHoy =
+      tarifaId && ruta.rutaId != null ? await this.parametros.tarifaVigente(ruta.rutaId, tipo.id) : null;
+    const vencimientos = [
+      { fecha: rutaCatalogo?.vigenciaHasta ?? null, que: "la ruta" },
+      { fecha: tarifaHoy?.vigenciaHasta ?? null, que: "la tarifa" },
+    ].filter((v): v is { fecha: string; que: string } => !!v.fecha);
+    let maxima = ajustesOferta.vigenciaMaxima;
+    let motivoMaxima = "máximo fijado por Gerencia";
+    for (const v of vencimientos) {
+      const dias = Math.max(1, diasEntre(fechaHoy, v.fecha));
+      if (dias < maxima) {
+        maxima = dias;
+        motivoMaxima = `${v.que} vence el ${fechaCorta(v.fecha)}`;
+      }
+    }
+    const vigencia = {
+      porDefecto: Math.min(ajustesOferta.vigenciaPorDefecto, maxima),
+      maxima,
+      motivo: motivoMaxima,
+    };
 
     const faltantes: string[] = [];
+    if (datos.vigenciaDias != null && datos.vigenciaDias > maxima) {
+      faltantes.push(`La oferta puede valer hasta ${maxima} días (${motivoMaxima})`);
+    }
+    for (const v of vencimientos) {
+      if (solicitud.fechaCargue > v.fecha) {
+        faltantes.push(
+          `La fecha de cargue (${fechaCorta(solicitud.fechaCargue)}) es posterior al vencimiento de ${v.que} (${fechaCorta(v.fecha)})`,
+        );
+      }
+    }
+    if (excepcionPago) {
+      faltantes.push(`Forma de pago fuera de lo autorizado (${excepcionPago}): necesita la aprobación de Gerencia`);
+    }
     if (calculo.flete == null) {
       faltantes.push(
         ruta.especial
@@ -184,7 +282,14 @@ export class CotizacionesService {
       valorManual,
       requiereAprobacion,
       calculo,
-      transitoDias: datos.transitoDias ?? (ruta.rutaId ? (await this.parametros.ruta(ruta.rutaId)).transitoDias : null),
+      // El tránsito es dato de Operaciones: el de la ruta o el del recorrido que propuso.
+      transitoDias: ruta.especial ? (propuesta?.datos.transitoDias ?? null) : (rutaCatalogo?.transitoDias ?? null),
+      condicionPago: elegida
+        ? { id: elegida.id, nombre: elegida.nombre, recargoPorcentaje: elegida.recargoPorcentaje }
+        : null,
+      excepcionPago,
+      opcionesPago,
+      vigencia,
       faltantes,
     };
   }
@@ -202,6 +307,12 @@ export class CotizacionesService {
       throw new ReglaIncumplida("La cotización ya se envió al cliente", "ESTADO_INVALIDO");
     }
     const r = await this.calcular(actor, expedienteId, datos);
+    if (datos.vigenciaDias != null && datos.vigenciaDias > r.vigencia.maxima) {
+      throw new ReglaIncumplida(
+        `La oferta puede valer hasta ${r.vigencia.maxima} días (${r.vigencia.motivo})`,
+        "VIGENCIA_EXCEDIDA",
+      );
+    }
 
     let aprobacionManual: "PENDIENTE" | "APROBADO" | "RECHAZADO" | null = null;
     if (r.requiereAprobacion) {
@@ -209,7 +320,8 @@ export class CotizacionesService {
         actual?.aprobacionManual === "APROBADO" &&
         actual.valorAjustado === r.valorAjustado &&
         JSON.stringify(actual.ruta) === JSON.stringify(r.ruta) &&
-        actual.tipoVehiculoId === r.tipoVehiculo.id;
+        actual.tipoVehiculoId === r.tipoVehiculo.id &&
+        actual.condicionPagoId === (r.condicionPago?.id ?? null);
       aprobacionManual = mismoValor ? "APROBADO" : "PENDIENTE";
     }
 
@@ -239,7 +351,11 @@ export class CotizacionesService {
       iva: r.calculo.iva,
       total: r.calculo.total,
       vigenciaDias: datos.vigenciaDias,
-      formaPago: datos.formaPago,
+      condicionPagoId: r.condicionPago?.id ?? null,
+      formaPago: r.condicionPago?.nombre ?? null,
+      recargoPorcentaje: r.condicionPago?.recargoPorcentaje ?? null,
+      recargo: r.calculo.recargo,
+      excepcionPago: r.excepcionPago,
       transitoDias: r.transitoDias,
       actualizadoEn: momento,
     };
@@ -322,6 +438,7 @@ export class CotizacionesService {
         distanciaKm: vista.distanciaKm,
         transitoDias: vista.transitoDias,
         paradas: vista.paradas,
+        condicionesPagoIds: vista.condicionesPagoIds,
       },
       nombre: vista.nombre,
       tramos: vista.tramos,
@@ -394,6 +511,7 @@ export class CotizacionesService {
       valorAjustado: propuesta.valorFlete,
       lineas: lineas.map((l) => ({ descripcion: l.descripcion, cantidad: l.cantidad, valorUnitario: l.valorUnitario })),
       vigenciaDias: cot.vigenciaDias,
+      condicionPagoId: cot.condicionPagoId,
       formaPago: cot.formaPago,
       transitoDias: propuesta.datos.transitoDias ?? cot.transitoDias,
     };

@@ -99,6 +99,13 @@
       "when": 1793671052733,
       "tag": "0013_etiquetas_localidades",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "6",
+      "when": 1793673617844,
+      "tag": "0014_condiciones_comerciales",
+      "breakpoints": true
     }
   ]
 }

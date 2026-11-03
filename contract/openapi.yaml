@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: s2t-transporte-api
-  version: 0.14.0
+  version: 0.15.0
   description: Módulos expedientes y parámetros del Módulo de Transporte SCRUM2TRANS. Solo la llama s2t-consola-bff, que envía el usuario y el rol en X-User y X-Role.
 servers:
   - url: http://localhost:3002
@@ -1185,6 +1185,12 @@ paths:
                       format: date
                     - type: "null"
                   default: null
+                condicionesPagoIds:
+                  type: array
+                  items:
+                    type: integer
+                    minimum: 1
+                  default: &a5 []
               required:
                 - origenId
                 - destinoId
@@ -1381,6 +1387,12 @@ paths:
                       format: date
                     - type: "null"
                   default: null
+                condicionesPagoIds:
+                  type: array
+                  items:
+                    type: integer
+                    minimum: 1
+                  default: *a5
               required:
                 - origenId
                 - destinoId
@@ -1430,6 +1442,258 @@ paths:
               required:
                 - activo
                 - motivo
+  /condiciones-pago:
+    get:
+      tags:
+        - Condiciones comerciales
+      summary: Condiciones de pago (activas=true para ofrecer)
+      operationId: getCondicionesPago
+      parameters:
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+    post:
+      tags:
+        - Condiciones comerciales
+      summary: Crear condición de pago
+      operationId: postCondicionesPago
+      parameters:
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+      responses:
+        "201":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                nombre:
+                  type: string
+                  minLength: 1
+                  maxLength: 60
+                dias:
+                  type: integer
+                  minimum: 0
+                  maximum: 365
+                recargoPorcentaje:
+                  anyOf:
+                    - type: string
+                      pattern: ^(\d+(\.\d{1,4})?)?$
+                    - type: "null"
+                  default: null
+                codigoSri:
+                  anyOf:
+                    - type: string
+                      maxLength: 4
+                    - type: "null"
+                  default: null
+              required:
+                - nombre
+                - dias
+  /condiciones-pago/{id}:
+    put:
+      tags:
+        - Condiciones comerciales
+      summary: Editar condición de pago
+      operationId: putCondicionesPagoId
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                nombre:
+                  type: string
+                  minLength: 1
+                  maxLength: 60
+                dias:
+                  type: integer
+                  minimum: 0
+                  maximum: 365
+                recargoPorcentaje:
+                  anyOf:
+                    - type: string
+                      pattern: ^(\d+(\.\d{1,4})?)?$
+                    - type: "null"
+                  default: null
+                codigoSri:
+                  anyOf:
+                    - type: string
+                      maxLength: 4
+                    - type: "null"
+                  default: null
+              required:
+                - nombre
+                - dias
+  /condiciones-pago/{id}/estado:
+    post:
+      tags:
+        - Condiciones comerciales
+      summary: Activar o desactivar condición de pago
+      operationId: postCondicionesPagoIdEstado
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+      responses:
+        "201":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                activo:
+                  type: boolean
+                motivo:
+                  type: string
+                  minLength: 1
+                  maxLength: 500
+              required:
+                - activo
+                - motivo
+  /ofertas/vigencia:
+    get:
+      tags:
+        - Condiciones comerciales
+      summary: Vigencia sugerida y máxima de las ofertas
+      operationId: getOfertasVigencia
+      parameters:
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+    put:
+      tags:
+        - Condiciones comerciales
+      summary: Cambiar la vigencia sugerida y máxima de las ofertas
+      operationId: putOfertasVigencia
+      parameters:
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                vigenciaPorDefecto:
+                  type: integer
+                  minimum: 1
+                  maximum: 365
+                vigenciaMaxima:
+                  type: integer
+                  minimum: 1
+                  maximum: 365
+              required:
+                - vigenciaPorDefecto
+                - vigenciaMaxima
   /tarifas:
     get:
       tags:
@@ -1996,7 +2260,7 @@ paths:
               type: object
               properties:
                 tipo:
-                  enum: &a5
+                  enum: &a6
                     - PROPIO
                     - TERCERO
                   type: string
@@ -2063,7 +2327,7 @@ paths:
               type: object
               properties:
                 tipo:
-                  enum: *a5
+                  enum: *a6
                   type: string
                 razonSocial:
                   type: string
@@ -2331,7 +2595,7 @@ paths:
                   default: null
                 gps:
                   anyOf:
-                    - enum: &a6
+                    - enum: &a7
                         - ACTIVO
                         - INACTIVO
                       type: string
@@ -2512,7 +2776,7 @@ paths:
                   default: null
                 gps:
                   anyOf:
-                    - enum: *a6
+                    - enum: *a7
                       type: string
                     - type: "null"
                   default: null
@@ -2580,7 +2844,7 @@ paths:
                   minLength: 1
                   maxLength: 160
                 tipoDocumento:
-                  enum: &a7
+                  enum: &a8
                     - CEDULA
                     - PASAPORTE
                     - OTRO
@@ -2693,7 +2957,7 @@ paths:
                   minLength: 1
                   maxLength: 160
                 tipoDocumento:
-                  enum: *a7
+                  enum: *a8
                   type: string
                   default: CEDULA
                 documento:
@@ -3185,7 +3449,7 @@ paths:
                   minLength: 1
                   maxLength: 120
                 aplicaA:
-                  enum: &a8
+                  enum: &a9
                     - UNIDAD
                     - CHOFER
                     - TRANSPORTISTA
@@ -3249,7 +3513,7 @@ paths:
                   minLength: 1
                   maxLength: 120
                 aplicaA:
-                  enum: *a8
+                  enum: *a9
                   type: string
                 obligatorio:
                   type: boolean
@@ -3350,7 +3614,7 @@ paths:
                   items:
                     type: integer
                     minimum: 1
-                  default: &a9 []
+                  default: &a10 []
                 auxiliarDesdeHoras:
                   anyOf:
                     - type: integer
@@ -3423,7 +3687,7 @@ paths:
                   items:
                     type: integer
                     minimum: 1
-                  default: *a9
+                  default: *a10
                 auxiliarDesdeHoras:
                   anyOf:
                     - type: integer
@@ -3998,6 +4262,50 @@ paths:
           $ref: "#/components/responses/Error"
         "422":
           $ref: "#/components/responses/Error"
+  /clientes/{id}/condiciones-pago:
+    put:
+      tags:
+        - Clientes
+      summary: Condiciones de pago a crédito autorizadas al cliente (Gerencia)
+      operationId: putClientesIdCondicionesPago
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                condicionesPagoIds:
+                  type: array
+                  items:
+                    type: integer
+                    minimum: 1
+              required:
+                - condicionesPagoIds
   /clientes/{id}/documentos:
     put:
       tags:
@@ -4245,7 +4553,7 @@ paths:
                       required:
                         - nuevo
                 canal:
-                  enum: &a10
+                  enum: &a11
                     - CORREO
                     - TELEFONO
                     - WHATSAPP
@@ -4253,7 +4561,7 @@ paths:
                   type: string
                 servicio:
                   anyOf:
-                    - enum: &a11
+                    - enum: &a12
                         - NACIONAL
                         - INTERNACIONAL
                       type: string
@@ -4520,11 +4828,11 @@ paths:
                       required:
                         - nuevo
                 canal:
-                  enum: *a10
+                  enum: *a11
                   type: string
                 servicio:
                   anyOf:
-                    - enum: *a11
+                    - enum: *a12
                       type: string
                     - type: "null"
                   default: null
@@ -4782,9 +5090,9 @@ paths:
                           type: array
                           items:
                             type: string
-                          default: &a12 []
+                          default: &a13 []
                         servicio:
-                          enum: *a11
+                          enum: *a12
                           type: string
                         frontera:
                           anyOf:
@@ -4860,11 +5168,17 @@ paths:
                       - descripcion
                       - cantidad
                       - valorUnitario
-                  default: &a13 []
+                  default: &a14 []
                 vigenciaDias:
                   anyOf:
                     - type: integer
                       minimum: 0
+                    - type: "null"
+                  default: null
+                condicionPagoId:
+                  anyOf:
+                    - type: integer
+                      minimum: 1
                     - type: "null"
                   default: null
                 formaPago:
@@ -4940,9 +5254,9 @@ paths:
                           type: array
                           items:
                             type: string
-                          default: *a12
+                          default: *a13
                         servicio:
-                          enum: *a11
+                          enum: *a12
                           type: string
                         frontera:
                           anyOf:
@@ -5018,11 +5332,17 @@ paths:
                       - descripcion
                       - cantidad
                       - valorUnitario
-                  default: *a13
+                  default: *a14
                 vigenciaDias:
                   anyOf:
                     - type: integer
                       minimum: 0
+                    - type: "null"
+                  default: null
+                condicionPagoId:
+                  anyOf:
+                    - type: integer
+                      minimum: 1
                     - type: "null"
                   default: null
                 formaPago:
@@ -5195,6 +5515,12 @@ paths:
                       format: date
                     - type: "null"
                   default: null
+                condicionesPagoIds:
+                  type: array
+                  items:
+                    type: integer
+                    minimum: 1
+                  default: *a5
                 tipoVehiculoId:
                   type: integer
                   minimum: 1

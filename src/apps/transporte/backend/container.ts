@@ -5,6 +5,7 @@ import { ExpedientesService } from "../../../Contexts/Expedientes/Solicitudes/ap
 import { TableroService } from "../../../Contexts/Expedientes/Tablero/application/TableroService";
 import { VerificacionService } from "../../../Contexts/Expedientes/Verificacion/application/VerificacionService";
 import { AccesosService } from "../../../Contexts/Parametros/Accesos/application/AccesosService";
+import { ComercialService } from "../../../Contexts/Parametros/Comercial/application/ComercialService";
 import { FlotaService } from "../../../Contexts/Parametros/Flota/application/FlotaService";
 import { LocalidadesService } from "../../../Contexts/Parametros/Localidades/application/LocalidadesService";
 import { RutasService } from "../../../Contexts/Parametros/Rutas/application/RutasService";
@@ -25,7 +26,8 @@ export function crearContenedor(db: Db, almacen: AlmacenAdjuntos) {
   const rutas = new RutasService(db, auditoriaParametros, localidades);
   const tarifas = new TarifasService(db, auditoriaParametros);
   const flota = new FlotaService(db, auditoriaParametros, almacen);
-  const parametros = new ParametrosFacade(rutas, tarifas, flota, accesos, localidades);
+  const comercial = new ComercialService(db, auditoriaParametros);
+  const parametros = new ParametrosFacade(rutas, tarifas, flota, accesos, localidades, comercial);
 
   const clientes = new ClientesService(db, auditoriaExpedientes, parametros, almacen);
   const expedientes = new ExpedientesService(db, auditoriaExpedientes, clientes, parametros, almacen);
@@ -45,6 +47,7 @@ export function crearContenedor(db: Db, almacen: AlmacenAdjuntos) {
     rutas,
     tarifas,
     flota,
+    comercial,
     clientes,
     expedientes,
     cotizaciones,

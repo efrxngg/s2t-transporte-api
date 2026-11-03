@@ -1,5 +1,6 @@
 import type { Actor } from "../../../Shared/domain/Actor";
 import type { AccesosService } from "../../Accesos/application/AccesosService";
+import type { ComercialService } from "../../Comercial/application/ComercialService";
 import type { FlotaService } from "../../Flota/application/FlotaService";
 import type { LocalidadesService } from "../../Localidades/application/LocalidadesService";
 import type { DatosRuta, RutasService, UsoUnico } from "../../Rutas/application/RutasService";
@@ -16,7 +17,17 @@ export class ParametrosFacade {
     private readonly flota: FlotaService,
     private readonly accesos: AccesosService,
     private readonly localidades: LocalidadesService,
+    private readonly comercial: ComercialService,
   ) {}
+
+  /** Todas las condiciones de pago (también las inactivas, que una cotización vieja puede tener). */
+  condicionesPago() {
+    return this.comercial.condicionesPago();
+  }
+
+  ajustesOferta() {
+    return this.comercial.ajustesOferta();
+  }
 
   ruta(id: number) {
     return this.rutas.obtener(id);

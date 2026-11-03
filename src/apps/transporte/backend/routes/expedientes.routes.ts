@@ -56,6 +56,19 @@ export function rutasDeExpedientes(app: Hono<Env>, k: Contenedor) {
     c.json(await k.clientes.editar(c.get("actor"), idParam(c), c.req.valid("json"))),
   );
   app.put(
+    "/clientes/:id/condiciones-pago",
+    cl.json(
+      "put",
+      "/clientes/:id/condiciones-pago",
+      "Condiciones de pago a crédito autorizadas al cliente (Gerencia)",
+      S.CondicionesCliente,
+    ),
+    async (c) =>
+      c.json(
+        await k.clientes.guardarCondicionesPago(c.get("actor"), idParam(c), c.req.valid("json").condicionesPagoIds),
+      ),
+  );
+  app.put(
     "/clientes/:id/documentos",
     cl.json("put", "/clientes/:id/documentos", "Registrar número y vencimiento de un documento", S.DocumentoCliente),
     async (c) => c.json(await k.clientes.guardarDocumento(c.get("actor"), idParam(c), c.req.valid("json"))),

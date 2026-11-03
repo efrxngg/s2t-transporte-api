@@ -118,6 +118,8 @@ export const rutas = sqliteTable("par_rutas", {
   paradas: integer("paradas"),
   // Entre el mismo origen y destino puede haber varias rutas; la preferida es la que se sugiere.
   preferida: integer("preferida", { mode: "boolean" }).notNull().default(false),
+  // Condiciones de pago con que la ruta es viable; vacía = admite todas.
+  condicionesPagoIds: text("condiciones_pago_ids", { mode: "json" }).$type<number[]>().notNull().default([]),
   // Vigencia (AAAA-MM-DD): fuera de ella no se ofrece para cotizar. Sin fechas, no vence.
   vigenciaDesde: text("vigencia_desde"),
   vigenciaHasta: text("vigencia_hasta"),
@@ -159,6 +161,29 @@ export const impuestos = sqliteTable("par_impuestos", {
   // null = Contabilidad todavía no lo definió; no se puede cotizar ese servicio.
   porcentaje: text("porcentaje"),
   vigenteDesde: text("vigente_desde").notNull(),
+  ...auditoriaCambio,
+});
+
+// ---------- Condiciones comerciales ----------
+
+/** Plazos que se ofrecen al cliente (contado, crédito a 30 días…); los fija Gerencia. */
+export const condicionesPago = sqliteTable("par_condiciones_pago", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  nombre: text("nombre").notNull().unique(),
+  // Días de crédito: 0 = contado o anticipo (sin crédito).
+  dias: integer("dias").notNull().default(0),
+  // Recargo financiero sobre el subtotal, en %; null = sin recargo.
+  recargoPorcentaje: text("recargo_porcentaje"),
+  // Forma de pago del SRI para la factura (p. ej. 20 = otros con utilización del sistema financiero).
+  codigoSri: text("codigo_sri"),
+  ...auditoriaCambio,
+  ...desactivacion,
+});
+
+/** Ajustes sueltos de Gerencia (clave → valor): por ahora, la vigencia de las ofertas. */
+export const ajustes = sqliteTable("par_ajustes", {
+  clave: text("clave").primaryKey(),
+  valor: text("valor").notNull(),
   ...auditoriaCambio,
 });
 

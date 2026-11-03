@@ -167,6 +167,7 @@ export class ExpedientesService {
         numero: cotizaciones.numero,
         estado: cotizaciones.estado,
         vigenciaDias: cotizaciones.vigenciaDias,
+        condicionPagoId: cotizaciones.condicionPagoId,
         formaPago: cotizaciones.formaPago,
         transitoDias: cotizaciones.transitoDias,
         fecha: cotizaciones.actualizadoEn,

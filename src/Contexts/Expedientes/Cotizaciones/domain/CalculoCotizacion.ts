@@ -7,11 +7,14 @@ export type EntradaCalculo = {
   valorAjustado: string | null;
   lineas: LineaCotizacion[];
   ivaPorcentaje: string | null;
+  /** Recargo financiero de la condición de pago, en % sobre flete y rubros. */
+  recargoPorcentaje?: string | null;
 };
 
 export type ResultadoCalculo = {
   flete: string | null;
   lineas: (LineaCotizacion & { total: string })[];
+  recargo: string | null;
   subtotal: string | null;
   ivaPorcentaje: string | null;
   iva: string | null;
@@ -19,8 +22,9 @@ export type ResultadoCalculo = {
 };
 
 /**
- * Flete (ajustado si existe, si no el propuesto por la tarifa) más los recargos manuales;
- * el IVA sale del parámetro por tipo de servicio. Sin flete o sin IVA definido no hay total.
+ * Flete (ajustado si existe, si no el propuesto por la tarifa) más los recargos manuales y el
+ * recargo financiero de la condición de pago; el IVA sale del parámetro por tipo de servicio.
+ * Sin flete o sin IVA definido no hay total.
  */
 export function calcularCotizacion(entrada: EntradaCalculo): ResultadoCalculo {
   const lineas = entrada.lineas.map((l) => ({
@@ -31,12 +35,32 @@ export function calcularCotizacion(entrada: EntradaCalculo): ResultadoCalculo {
   }));
   const fleteTexto = entrada.valorAjustado ?? entrada.valorPropuesto;
   if (fleteTexto == null) {
-    return { flete: null, lineas, subtotal: null, ivaPorcentaje: entrada.ivaPorcentaje, iva: null, total: null };
+    return {
+      flete: null,
+      lineas,
+      recargo: null,
+      subtotal: null,
+      ivaPorcentaje: entrada.ivaPorcentaje,
+      iva: null,
+      total: null,
+    };
   }
   const flete = dec(fleteTexto);
-  const subtotal = lineas.reduce((acc, l) => acc.plus(dec(l.total)), new Decimal(flete));
+  const base = lineas.reduce((acc, l) => acc.plus(dec(l.total)), new Decimal(flete));
+  const recargo = entrada.recargoPorcentaje
+    ? dec(usd(base.times(dec(entrada.recargoPorcentaje)).dividedBy(100)))
+    : null;
+  const subtotal = recargo ? base.plus(recargo) : base;
   if (entrada.ivaPorcentaje == null) {
-    return { flete: usd(flete), lineas, subtotal: usd(subtotal), ivaPorcentaje: null, iva: null, total: null };
+    return {
+      flete: usd(flete),
+      lineas,
+      recargo: recargo ? usd(recargo) : null,
+      subtotal: usd(subtotal),
+      ivaPorcentaje: null,
+      iva: null,
+      total: null,
+    };
   }
   const iva = subtotal.times(dec(entrada.ivaPorcentaje)).dividedBy(100);
   const subtotalRedondeado = dec(usd(subtotal));
@@ -44,6 +68,7 @@ export function calcularCotizacion(entrada: EntradaCalculo): ResultadoCalculo {
   return {
     flete: usd(flete),
     lineas,
+    recargo: recargo ? usd(recargo) : null,
     subtotal: usd(subtotalRedondeado),
     ivaPorcentaje: entrada.ivaPorcentaje,
     iva: usd(ivaRedondeado),

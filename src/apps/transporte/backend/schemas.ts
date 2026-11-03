@@ -65,7 +65,23 @@ export const Ruta = v.object({
   paradas: enteroOpcional,
   vigenciaDesde: v.nullish(fecha, null),
   vigenciaHasta: v.nullish(fecha, null),
+  // Condiciones de pago con que la ruta es viable; vacía = todas.
+  condicionesPagoIds: v.optional(v.array(id), []),
 });
+
+export const CondicionPago = v.object({
+  nombre: texto(60),
+  dias: v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(365)),
+  recargoPorcentaje: decimalOpcional,
+  codigoSri: textoOpcional(4),
+});
+
+export const AjustesOferta = v.object({
+  vigenciaPorDefecto: v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(365)),
+  vigenciaMaxima: v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(365)),
+});
+
+export const CondicionesCliente = v.object({ condicionesPagoIds: v.array(id) });
 
 // Lo que Operaciones propone para una ruta especial: el recorrido, el equipo y el flete.
 export const PropuestaRecorrido = v.object({ ...Ruta.entries, tipoVehiculoId: id, valorFlete: decimal });
@@ -238,6 +254,7 @@ export const Cotizacion = v.object({
   valorAjustado: decimalOpcional,
   lineas: v.optional(v.array(v.object({ descripcion: texto(200), cantidad: decimal, valorUnitario: decimal })), []),
   vigenciaDias: enteroOpcional,
+  condicionPagoId: v.nullish(id, null),
   formaPago: textoOpcional(120),
   transitoDias: enteroOpcional,
 });

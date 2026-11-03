@@ -21,6 +21,9 @@ export const clientes = sqliteTable("exp_clientes", {
   telefono: text("telefono"),
   correo: text("correo"),
   estado: text("estado", { enum: ["PROSPECTO", "REGISTRADO"] }).notNull(),
+  // Condiciones de pago a crédito que Gerencia le autorizó; las de 0 días (contado, anticipo)
+  // valen para todos los clientes.
+  condicionesPagoIds: text("condiciones_pago_ids", { mode: "json" }).$type<number[]>().notNull().default([]),
   registradoPor: integer("registrado_por"),
   registradoEn: text("registrado_en"),
   actualizadoPor: integer("actualizado_por"),
@@ -144,6 +147,8 @@ export type RecorridoPropuesto = {
     distanciaKm: number | null;
     transitoDias: number | null;
     paradas: number | null;
+    /** Condiciones de pago con que la ruta es viable; vacía = todas. */
+    condicionesPagoIds?: number[];
   };
   nombre: string;
   tramos: string[];
@@ -185,7 +190,13 @@ export const cotizaciones = sqliteTable("exp_cotizaciones", {
   iva: text("iva"),
   total: text("total"),
   vigenciaDias: integer("vigencia_dias"),
+  // Condición de pago del catálogo; formaPago guarda su nombre como se ofreció.
+  condicionPagoId: integer("condicion_pago_id"),
   formaPago: text("forma_pago"),
+  recargoPorcentaje: text("recargo_porcentaje"),
+  recargo: text("recargo"),
+  // Por qué la forma de pago necesita la aprobación de Gerencia (null = está dentro de lo autorizado).
+  excepcionPago: text("excepcion_pago"),
   transitoDias: integer("transito_dias"),
   creadoPor: integer("creado_por").notNull(),
   creadoEn: text("creado_en").notNull(),
