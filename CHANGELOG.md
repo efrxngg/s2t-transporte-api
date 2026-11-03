@@ -2,6 +2,15 @@
 
 Formato de [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones con [SemVer](https://semver.org/lang/es/).
 
+## [0.11.0] - 2026-11-02
+
+### Añadido
+
+- La solicitud guarda la ubicación de origen y destino (`origenLatitud`, `origenLongitud`, `destinoLatitud`, `destinoLongitud`): la de la localidad del catálogo o, para una ciudad no catalogada, el punto elegido en el mapa. Es una copia: si luego se mueve la localidad, la solicitud conserva lo que se usó.
+- La ruta cotizada guarda `puntos`: cada tramo con sus coordenadas al cotizar. En la ruta autorizada salen del catálogo; en la ruta especial, del punto que llega, de la localidad con ese nombre o de lo guardado con la solicitud.
+- La ruta especial acepta `origenLatitud`, `origenLongitud`, `destinoLatitud` y `destinoLongitud`.
+- Migración `0010_coordenadas_solicitud`: las solicitudes con localidades del catálogo toman sus coordenadas actuales.
+
 ## [0.10.0] - 2026-11-02
 
 ### Añadido
