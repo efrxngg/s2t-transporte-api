@@ -140,8 +140,18 @@ export function rutasDeParametros(app: Hono<Env>, k: Contenedor) {
 
   const r = documentador("Rutas y tarifas");
 
-  app.get("/rutas", r.op("get", "/rutas", "Rutas autorizadas (activas=true para cotizar)"), async (c) =>
-    c.json(await k.rutas.listar(c.req.query("activas") === "true")),
+  app.get(
+    "/rutas",
+    r.op("get", "/rutas", "Rutas autorizadas (activas=true: las que se cotizan hoy; expedienteId suma su recorrido)"),
+    async (c) => {
+      const expedienteId = Number(c.req.query("expedienteId"));
+      return c.json(
+        await k.rutas.listar(
+          c.req.query("activas") === "true",
+          Number.isInteger(expedienteId) ? expedienteId : undefined,
+        ),
+      );
+    },
   );
   app.get(
     "/rutas/sugerida",

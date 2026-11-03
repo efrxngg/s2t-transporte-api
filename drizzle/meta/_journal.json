@@ -78,6 +78,13 @@
       "when": 1793666764071,
       "tag": "0010_coordenadas_solicitud",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "6",
+      "when": 1793668099948,
+      "tag": "0011_vigencia_rutas",
+      "breakpoints": true
     }
   ]
 }

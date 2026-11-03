@@ -1,3 +1,22 @@
+/** Lo que decide si una ruta se ofrece para cotizar. */
+type UsoDeRuta = {
+  activo: boolean;
+  vigenciaDesde: string | null;
+  vigenciaHasta: string | null;
+  expedienteId: number | null;
+};
+
+/** Sin fechas no vence; las fechas son AAAA-MM-DD y se comparan como texto. */
+export const vigenteEn = (r: Pick<UsoDeRuta, "vigenciaDesde" | "vigenciaHasta">, fecha: string) =>
+  (!r.vigenciaDesde || r.vigenciaDesde <= fecha) && (!r.vigenciaHasta || r.vigenciaHasta >= fecha);
+
+export const vencida = (r: Pick<UsoDeRuta, "vigenciaHasta">, fecha: string) =>
+  !!r.vigenciaHasta && r.vigenciaHasta < fecha;
+
+/** Una ruta se cotiza si está activa, vigente y no es el recorrido de un solo uso de otro expediente. */
+export const seCotiza = (r: UsoDeRuta, fecha: string, expedienteId?: number) =>
+  r.activo && vigenteEn(r, fecha) && (r.expedienteId == null || r.expedienteId === expedienteId);
+
 type RutaDelPar = { id: number; origen: string; destino: string; frontera: string | null; tramos: string[] };
 
 const paradasDe = (r: RutaDelPar) => r.tramos.slice(1, -1).join(" · ");

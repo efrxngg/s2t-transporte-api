@@ -116,6 +116,13 @@ export const rutas = sqliteTable("par_rutas", {
   paradas: integer("paradas"),
   // Entre el mismo origen y destino puede haber varias rutas; la preferida es la que se sugiere.
   preferida: integer("preferida", { mode: "boolean" }).notNull().default(false),
+  // Vigencia (AAAA-MM-DD): fuera de ella no se ofrece para cotizar. Sin fechas, no vence.
+  vigenciaDesde: text("vigencia_desde"),
+  vigenciaHasta: text("vigencia_hasta"),
+  // Recorrido de un solo uso: lo creó Gerencia al aprobar la ruta especial de ese expediente y
+  // solo vale para él (no se sugiere ni se lista para otras cotizaciones).
+  expedienteId: integer("expediente_id"),
+  expedienteNumero: text("expediente_numero"),
   ...auditoriaCambio,
   ...desactivacion,
 });

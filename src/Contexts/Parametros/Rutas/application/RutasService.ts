@@ -2,12 +2,12 @@ import { and, asc, desc, eq } from "drizzle-orm";
 import type { Auditoria } from "../../../Shared/application/Auditoria";
 import type { Actor } from "../../../Shared/domain/Actor";
 import { NoEncontrado, ReglaIncumplida } from "../../../Shared/domain/errors";
-import { ahora } from "../../../Shared/domain/Fecha";
+import { ahora, hoy } from "../../../Shared/domain/Fecha";
 import type { Db } from "../../../Shared/infrastructure/persistence/db";
 import type { LocalidadesService } from "../../Localidades/application/LocalidadesService";
 import { servicioEntre } from "../../Localidades/domain/Localidad";
 import { rutas } from "../../Shared/infrastructure/schema";
-import { nombresDelPar } from "../domain/Ruta";
+import { nombresDelPar, seCotiza, vencida } from "../domain/Ruta";
 
 /**
  * Origen, destino y paradas intermedias son localidades del catálogo. El servicio sale de los
@@ -21,7 +21,12 @@ export type DatosRuta = {
   distanciaKm: number | null;
   transitoDias: number | null;
   paradas: number | null;
+  vigenciaDesde?: string | null;
+  vigenciaHasta?: string | null;
 };
+
+/** Recorrido de un solo uso: el expediente cuya ruta especial lo originó. */
+export type UsoUnico = { expedienteId: number; expedienteNumero: string };
 
 type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 type Par = { origenId: number | null; destinoId: number | null };
@@ -33,12 +38,14 @@ export class RutasService {
     private readonly localidades: LocalidadesService,
   ) {}
 
-  listar(soloActivas = false) {
-    return this.db
-      .select()
-      .from(rutas)
-      .where(soloActivas ? eq(rutas.activo, true) : undefined)
-      .orderBy(asc(rutas.nombre));
+  /**
+   * Todas las rutas o, para cotizar, solo las que se ofrecen hoy: activas, vigentes y sin las de un
+   * solo uso de otros expedientes (con expedienteId se incluye la de ese expediente).
+   */
+  async listar(soloActivas = false, expedienteId?: number) {
+    const filas = await this.db.select().from(rutas).orderBy(asc(rutas.nombre));
+    const fecha = hoy();
+    return soloActivas ? filas.filter((r) => seCotiza(r, fecha, expedienteId)) : filas;
   }
 
   async obtener(id: number) {
@@ -53,31 +60,37 @@ export class RutasService {
     return ruta ?? null;
   }
 
-  /** Rutas activas entre dos localidades: primero la preferida y luego por antigüedad. */
-  alternativas(origenId: number, destinoId: number) {
-    return this.db
+  /** Rutas que se ofrecen hoy entre dos localidades: primero la preferida y luego por antigüedad. */
+  async alternativas(origenId: number, destinoId: number) {
+    const filas = await this.db
       .select()
       .from(rutas)
       .where(and(eq(rutas.origenId, origenId), eq(rutas.destinoId, destinoId), eq(rutas.activo, true)))
       .orderBy(desc(rutas.preferida), asc(rutas.id));
+    const fecha = hoy();
+    return filas.filter((r) => seCotiza(r, fecha));
   }
 
   /** La ruta pasa a ser la que se sugiere entre su origen y su destino; las demás dejan de serlo. */
   async marcarPreferida(actor: Actor, id: number) {
     const ruta = await this.obtener(id);
     if (!ruta.activo) throw new ReglaIncumplida("Una ruta inactiva no puede ser la preferida", "RUTA_INACTIVA");
+    if (ruta.expedienteId != null) {
+      throw new ReglaIncumplida("Un recorrido de un solo uso no se sugiere a otras solicitudes", "RUTA_DE_UN_USO");
+    }
+    if (vencida(ruta, hoy())) throw new ReglaIncumplida("Una ruta vencida no puede ser la preferida", "RUTA_VENCIDA");
     return this.db.transaction(async (tx) => {
       await this.ordenarPar(tx, actor, ruta, { preferidaId: id, accion: "ruta.preferida" });
       return this.leer(tx, id);
     });
   }
 
-  async crear(actor: Actor, datos: DatosRuta) {
+  async crear(actor: Actor, datos: DatosRuta, uso: UsoUnico | null = null) {
     const valores = await this.normalizar(datos, null);
     return this.db.transaction(async (tx) => {
       const [ruta] = await tx
         .insert(rutas)
-        .values({ ...valores, actualizadoPor: actor.usuarioId, actualizadoEn: ahora() })
+        .values({ ...valores, ...uso, actualizadoPor: actor.usuarioId, actualizadoEn: ahora() })
         .returning();
       if (!ruta) throw new Error("No se creó la ruta");
       await this.ordenarPar(tx, actor, ruta, { sinAuditar: ruta.id });
@@ -153,12 +166,16 @@ export class RutasService {
     opciones: { preferidaId?: number; accion?: string; sinAuditar?: number } = {},
   ) {
     if (par.origenId == null || par.destinoId == null) return;
-    const hermanas = await tx
-      .select()
-      .from(rutas)
-      .where(and(eq(rutas.origenId, par.origenId), eq(rutas.destinoId, par.destinoId)))
-      .orderBy(asc(rutas.id));
-    const activas = hermanas.filter((r) => r.activo);
+    // Los recorridos de un solo uso no cuentan: ni se sugieren ni cambian el nombre de las demás.
+    const hermanas = (
+      await tx
+        .select()
+        .from(rutas)
+        .where(and(eq(rutas.origenId, par.origenId), eq(rutas.destinoId, par.destinoId)))
+        .orderBy(asc(rutas.id))
+    ).filter((r) => r.expedienteId == null);
+    const fecha = hoy();
+    const activas = hermanas.filter((r) => r.activo && !vencida(r, fecha));
     const preferidaId = opciones.preferidaId ?? (activas.find((r) => r.preferida) ?? activas[0])?.id ?? null;
     const nombres = nombresDelPar(hermanas);
     for (const r of hermanas) {
@@ -195,6 +212,11 @@ export class RutasService {
       }
       intermedios.push(await lugar(id));
     }
+    const vigenciaDesde = datos.vigenciaDesde ?? null;
+    const vigenciaHasta = datos.vigenciaHasta ?? null;
+    if (vigenciaDesde && vigenciaHasta && vigenciaHasta < vigenciaDesde) {
+      throw new ReglaIncumplida("La vigencia termina antes de empezar", "VIGENCIA_INVALIDA");
+    }
     const servicio = servicioEntre(o, d);
     const fronteras = intermedios.filter((l) => l.tipo === "FRONTERA").map((l) => l.ciudad);
     if (servicio === "INTERNACIONAL" && !fronteras.length) {
@@ -217,6 +239,8 @@ export class RutasService {
       distanciaKm: datos.distanciaKm,
       transitoDias: datos.transitoDias,
       paradas: datos.paradas,
+      vigenciaDesde,
+      vigenciaHasta,
     };
   }
 }

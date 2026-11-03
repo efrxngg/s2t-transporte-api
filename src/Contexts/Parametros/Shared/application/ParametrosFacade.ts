@@ -1,8 +1,9 @@
+import type { Actor } from "../../../Shared/domain/Actor";
 import type { AccesosService } from "../../Accesos/application/AccesosService";
 import type { FlotaService } from "../../Flota/application/FlotaService";
 import type { LocalidadesService } from "../../Localidades/application/LocalidadesService";
-import type { RutasService } from "../../Rutas/application/RutasService";
-import type { Servicio, TarifasService } from "../../Tarifas/application/TarifasService";
+import type { DatosRuta, RutasService, UsoUnico } from "../../Rutas/application/RutasService";
+import type { DatosTarifa, Servicio, TarifasService } from "../../Tarifas/application/TarifasService";
 
 /**
  * Interfaz pública del módulo de parámetros. Expedientes solo pasa por aquí:
@@ -19,6 +20,15 @@ export class ParametrosFacade {
 
   ruta(id: number) {
     return this.rutas.obtener(id);
+  }
+
+  /** Recorrido que Gerencia crea al aprobar una ruta especial (de un solo uso o con vigencia). */
+  crearRuta(actor: Actor, datos: DatosRuta, uso: UsoUnico | null) {
+    return this.rutas.crear(actor, datos, uso);
+  }
+
+  guardarTarifa(actor: Actor, datos: DatosTarifa) {
+    return this.tarifas.guardar(actor, datos);
   }
 
   rutaEntre(origenId: number, destinoId: number) {
@@ -81,5 +91,6 @@ export class ParametrosFacade {
 // Reglas de documentos y licencias que la verificación aplica sobre los datos de parámetros.
 export { estadoDocumento, rangoLicencia } from "../../Flota/domain/Documentos";
 export { nombreLocalidad, paisDelTexto, servicioEntre } from "../../Localidades/domain/Localidad";
+export { seCotiza, vencida, vigenteEn } from "../../Rutas/domain/Ruta";
 
 export type DatosVerificacion = Awaited<ReturnType<FlotaService["datosVerificacion"]>>;

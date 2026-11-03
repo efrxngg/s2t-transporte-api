@@ -150,12 +150,12 @@ export function rutasDeExpedientes(app: Hono<Env>, k: Contenedor) {
     d.json(
       "post",
       "/expedientes/:id/cotizacion/valor-manual",
-      "Aprobar o rechazar el valor manual",
+      "Aprobar o rechazar el valor manual; la ruta especial se aprueba con su recorrido",
       S.DecisionValorManual,
     ),
     async (c) => {
-      const { aprobado, nota } = c.req.valid("json");
-      return c.json(await k.cotizaciones.decidirValorManual(c.get("actor"), idParam(c), aprobado, nota));
+      const { aprobado, nota, recorrido } = c.req.valid("json");
+      return c.json(await k.cotizaciones.decidirValorManual(c.get("actor"), idParam(c), aprobado, nota, recorrido));
     },
   );
   app.post(
