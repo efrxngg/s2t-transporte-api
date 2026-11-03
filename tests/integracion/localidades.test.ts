@@ -581,3 +581,54 @@ describe("Ruta especial: Operaciones propone el recorrido y Gerencia lo aprueba"
     expect(cambio.json.cotizacion.recorridoPropuesto).toBeNull();
   });
 });
+
+describe("Etiquetas de las localidades", () => {
+  test("se guardan sin repetir, con mayúscula inicial, y se conservan al editar sin enviarlas", async () => {
+    const r = await api.gerencia.post("/localidades", {
+      ciudad: "La Maná",
+      provincia: "Cotopaxi",
+      pais: "Ecuador",
+      etiquetas: [" hotel ", "Gasolinera", "HOTEL", "", "báscula  pública"],
+    });
+    expect(r.status).toBe(201);
+    expect(r.json.etiquetas).toEqual(["Hotel", "Gasolinera", "Báscula pública"]);
+    const editada = await api.gerencia.put(`/localidades/${r.json.id}`, {
+      ciudad: "La Maná",
+      provincia: "Cotopaxi",
+      pais: "Ecuador",
+    });
+    expect(editada.json.etiquetas).toEqual(["Hotel", "Gasolinera", "Báscula pública"]);
+    const sinEtiquetas = await api.gerencia.put(`/localidades/${r.json.id}`, {
+      ciudad: "La Maná",
+      provincia: "Cotopaxi",
+      pais: "Ecuador",
+      etiquetas: ["Hotel"],
+    });
+    expect(sinEtiquetas.json.etiquetas).toEqual(["Hotel"]);
+  });
+
+  test("se sugieren las más usadas y se filtra el catálogo por etiqueta", async () => {
+    await api.gerencia.post("/localidades", {
+      ciudad: "Pedernales",
+      provincia: "Manabí",
+      pais: "Ecuador",
+      etiquetas: ["Hotel", "Restaurante"],
+    });
+    const sugeridas = await api.comercial.get("/localidades/etiquetas");
+    expect(sugeridas.json[0]).toEqual({ nombre: "Hotel", localidades: 2 });
+    const filtradas = await api.comercial.get("/localidades/buscar?etiqueta=hotel");
+    expect(filtradas.json.items.map((l: { ciudad: string }) => l.ciudad).sort()).toEqual(["La Maná", "Pedernales"]);
+    const porTexto = await api.comercial.get("/localidades/buscar?q=restaurante");
+    expect(porTexto.json.items.map((l: { ciudad: string }) => l.ciudad)).toEqual(["Pedernales"]);
+  });
+
+  test("una etiqueta muy larga no se guarda", async () => {
+    const r = await api.gerencia.post("/localidades", {
+      ciudad: "Jama",
+      provincia: "Manabí",
+      pais: "Ecuador",
+      etiquetas: ["x".repeat(31)],
+    });
+    expect(r.status).toBe(400);
+  });
+});

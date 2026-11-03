@@ -5,9 +5,15 @@ import { Conflicto, NoEncontrado, ReglaIncumplida } from "../../../Shared/domain
 import { ahora } from "../../../Shared/domain/Fecha";
 import type { Db } from "../../../Shared/infrastructure/persistence/db";
 import { localidades } from "../../Shared/infrastructure/schema";
-import type { Lugar, TipoLocalidad } from "../domain/Localidad";
+import { type Lugar, normalizarEtiquetas, type TipoLocalidad } from "../domain/Localidad";
 
-export type DatosLocalidad = Lugar & { tipo: TipoLocalidad; latitud: number | null; longitud: number | null };
+export type DatosLocalidad = Lugar & {
+  tipo: TipoLocalidad;
+  latitud: number | null;
+  longitud: number | null;
+  /** Sin etiquetas al editar se conservan las que tenía. */
+  etiquetas?: string[];
+};
 
 export type FiltroLocalidades = {
   /** Texto en el nombre, la provincia o el país, sin importar tildes ni mayúsculas. */
@@ -16,6 +22,8 @@ export type FiltroLocalidades = {
   pais?: string;
   estado?: "ACTIVAS" | "INACTIVAS";
   ubicacion?: "CON" | "SIN";
+  /** Solo las que tienen esta etiqueta, sin importar tildes ni mayúsculas. */
+  etiqueta?: string;
   pagina: number;
   tamano: number;
 };
@@ -51,6 +59,17 @@ export class LocalidadesService {
     return porCiudad.length === 1 ? (porCiudad[0] ?? null) : null;
   }
 
+  /** Etiquetas en uso con cuántas localidades las tienen, las más usadas primero (para sugerirlas). */
+  async etiquetas() {
+    const cuenta = new Map<string, number>();
+    for (const l of await this.listar()) {
+      for (const e of l.etiquetas) cuenta.set(e, (cuenta.get(e) ?? 0) + 1);
+    }
+    return [...cuenta]
+      .map(([nombre, localidades]) => ({ nombre, localidades }))
+      .sort((a, b) => b.localidades - a.localidades || a.nombre.localeCompare(b.nombre, "es"));
+  }
+
   /** Países del catálogo, para reconocer el país de una ciudad escrita. */
   async paises() {
     const filas = await this.db.selectDistinct({ pais: localidades.pais }).from(localidades);
@@ -75,7 +94,12 @@ export class LocalidadesService {
       .where(condiciones.length ? and(...condiciones) : undefined)
       .orderBy(asc(localidades.pais), asc(localidades.ciudad));
     const q = sinTildes(f.q?.trim() ?? "");
-    const coinciden = q ? filas.filter((l) => sinTildes(`${l.ciudad} ${l.provincia} ${l.pais}`).includes(q)) : filas;
+    const etiqueta = sinTildes(f.etiqueta?.trim() ?? "");
+    const coinciden = filas.filter(
+      (l) =>
+        (!q || sinTildes(`${l.ciudad} ${l.provincia} ${l.pais} ${l.etiquetas.join(" ")}`).includes(q)) &&
+        (!etiqueta || l.etiquetas.some((x) => sinTildes(x) === etiqueta)),
+    );
     const paginas = Math.max(1, Math.ceil(coinciden.length / f.tamano));
     const pagina = Math.min(f.pagina, paginas);
     const paises = await this.db
@@ -106,7 +130,7 @@ export class LocalidadesService {
   }
 
   async crear(actor: Actor, datos: DatosLocalidad) {
-    const valores = this.normalizar(datos);
+    const valores = this.normalizar(datos, []);
     await this.asegurarUnica(valores, null);
     return this.db.transaction(async (tx) => {
       const [fila] = await tx
@@ -121,7 +145,7 @@ export class LocalidadesService {
 
   async editar(actor: Actor, id: number, datos: DatosLocalidad) {
     const anterior = await this.obtener(id);
-    const valores = this.normalizar(datos);
+    const valores = this.normalizar(datos, anterior.etiquetas);
     await this.asegurarUnica(valores, id);
     return this.db.transaction(async (tx) => {
       const [fila] = await tx
@@ -157,7 +181,7 @@ export class LocalidadesService {
     });
   }
 
-  private normalizar(datos: DatosLocalidad): DatosLocalidad {
+  private normalizar(datos: DatosLocalidad, etiquetasAnteriores: string[]) {
     if ((datos.latitud == null) !== (datos.longitud == null)) {
       throw new ReglaIncumplida("La ubicación necesita latitud y longitud juntas", "UBICACION_INCOMPLETA");
     }
@@ -170,7 +194,16 @@ export class LocalidadesService {
       tipo: datos.tipo,
       latitud: redondear(datos.latitud),
       longitud: redondear(datos.longitud),
+      etiquetas: this.etiquetasValidas(datos.etiquetas ?? etiquetasAnteriores),
     };
+  }
+
+  private etiquetasValidas(etiquetas: string[]) {
+    try {
+      return normalizarEtiquetas(etiquetas);
+    } catch (e) {
+      throw new ReglaIncumplida((e as Error).message, "ETIQUETA_INVALIDA");
+    }
   }
 
   private async asegurarUnica(l: DatosLocalidad, id: number | null) {

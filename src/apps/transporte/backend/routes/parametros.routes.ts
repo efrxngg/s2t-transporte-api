@@ -123,6 +123,11 @@ export function rutasDeParametros(app: Hono<Env>, k: Contenedor) {
     l.query("get", "/localidades/buscar", "Página del catálogo de localidades con filtros", S.ConsultaLocalidades),
     async (c) => c.json(await k.localidades.buscar(c.req.valid("query"))),
   );
+  app.get(
+    "/localidades/etiquetas",
+    l.op("get", "/localidades/etiquetas", "Etiquetas en uso (hotel, gasolinera…) con cuántas localidades las tienen"),
+    async (c) => c.json(await k.localidades.etiquetas()),
+  );
   app.post("/localidades", l.json("post", "/localidades", "Crear localidad", S.Localidad), async (c) =>
     c.json(await k.localidades.crear(c.get("actor"), c.req.valid("json")), 201),
   );

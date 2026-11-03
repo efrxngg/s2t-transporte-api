@@ -89,6 +89,8 @@ export const localidades = sqliteTable(
     // Coordenadas en grados decimales (WGS 84, las de OpenStreetMap); null = sin ubicar.
     latitud: real("latitud"),
     longitud: real("longitud"),
+    // Qué hay en el lugar, libre: «Hotel», «Gasolinera», «Báscula»…
+    etiquetas: text("etiquetas", { mode: "json" }).$type<string[]>().notNull().default([]),
     ...auditoriaCambio,
     ...desactivacion,
   },

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: s2t-transporte-api
-  version: 0.13.0
+  version: 0.14.0
   description: Módulos expedientes y parámetros del Módulo de Transporte SCRUM2TRANS. Solo la llama s2t-consola-bff, que envía el usuario y el rol en X-User y X-Role.
 servers:
   - url: http://localhost:3002
@@ -846,6 +846,11 @@ paths:
                       maximum: 180
                     - type: "null"
                   default: null
+                etiquetas:
+                  type: array
+                  items:
+                    type: string
+                    maxLength: 30
               required:
                 - ciudad
                 - provincia
@@ -893,6 +898,11 @@ paths:
               - CON
               - SIN
             type: string
+        - name: etiqueta
+          in: query
+          required: false
+          schema:
+            type: string
         - name: pagina
           in: query
           required: false
@@ -907,6 +917,31 @@ paths:
             type: string
             pattern: ^\d+$
             default: "10"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+  /localidades/etiquetas:
+    get:
+      tags:
+        - Localidades
+      summary: Etiquetas en uso (hotel, gasolinera…) con cuántas localidades las tienen
+      operationId: getLocalidadesEtiquetas
+      parameters:
+        - $ref: "#/components/parameters/XUser"
+        - $ref: "#/components/parameters/XRole"
       responses:
         "200":
           description: OK
@@ -990,6 +1025,11 @@ paths:
                       maximum: 180
                     - type: "null"
                   default: null
+                etiquetas:
+                  type: array
+                  items:
+                    type: string
+                    maxLength: 30
               required:
                 - ciudad
                 - provincia

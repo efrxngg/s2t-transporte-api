@@ -1,0 +1,1 @@
+ALTER TABLE `par_localidades` ADD `etiquetas` text DEFAULT '[]' NOT NULL;

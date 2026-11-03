@@ -50,6 +50,8 @@ export const Localidad = v.object({
   tipo: v.optional(v.picklist(["CIUDAD", "FRONTERA"]), "CIUDAD"),
   latitud: v.nullish(latitud, null),
   longitud: v.nullish(longitud, null),
+  // Qué hay en el lugar (hotel, gasolinera…). Sin el campo, al editar se conservan las que tenía.
+  etiquetas: v.optional(v.array(v.pipe(v.string(), v.maxLength(30)))),
 });
 
 // Paradas del catálogo de localidades: el servicio sale de los países y la frontera, de las paradas.
@@ -278,6 +280,7 @@ export const ConsultaLocalidades = v.object({
   pais: v.optional(v.string()),
   estado: v.optional(v.picklist(["ACTIVAS", "INACTIVAS"])),
   ubicacion: v.optional(v.picklist(["CON", "SIN"])),
+  etiqueta: v.optional(v.string()),
   pagina: enteroDeConsulta(1, 100000),
   tamano: enteroDeConsulta(10, 100),
 });

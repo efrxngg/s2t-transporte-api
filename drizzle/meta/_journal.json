@@ -92,6 +92,13 @@
       "when": 1793669145608,
       "tag": "0012_recorrido_propuesto",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "6",
+      "when": 1793671052733,
+      "tag": "0013_etiquetas_localidades",
+      "breakpoints": true
     }
   ]
 }

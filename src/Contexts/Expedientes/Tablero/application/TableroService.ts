@@ -35,6 +35,16 @@ export class TableroService {
       .orderBy(desc(expedientes.id));
 
     const nombres = await this.parametros.nombresUsuarios(filas.map((f) => f.exp.creadoPor));
+    // Solicitudes sin cotizar y sin ruta autorizada: la ruta especial empieza en Operaciones.
+    const sinRuta = new Set<number>();
+    for (const { exp, sol, cot } of filas) {
+      if (exp.estado !== "SOLICITADO" || cot) continue;
+      const ruta =
+        sol.origenId != null && sol.destinoId != null
+          ? await this.parametros.rutaEntre(sol.origenId, sol.destinoId)
+          : null;
+      if (!ruta) sinRuta.add(exp.id);
+    }
     const lista = filas.map(({ exp, sol, cli, cot, asig }) => {
       const detalle = asig?.detalle as
         | {
@@ -56,6 +66,7 @@ export class TableroService {
         creadoPor: { id: exp.creadoPor, nombre: nombres.get(exp.creadoPor) ?? `#${exp.creadoPor}` },
         cliente: { id: cli.id, razonSocial: cli.razonSocial, estado: cli.estado },
         servicio: sol.servicio,
+        sinRutaAutorizada: sinRuta.has(exp.id),
         ruta: cot?.ruta.nombre ?? `${sol.origen} → ${sol.destino}`,
         rutaEspecial: cot?.ruta.especial ?? false,
         tipoCarga: sol.tipoCarga,
@@ -117,8 +128,9 @@ export class TableroService {
       // A Operaciones: rutas especiales sin recorrido o con el recorrido devuelto por Gerencia.
       recorridosPorDefinir: abiertos.filter(
         (e) =>
-          e.cotizacion?.aprobacionManual === "PENDIENTE" &&
-          (e.cotizacion.recorrido === "SIN" || e.cotizacion.recorrido === "DEVUELTO"),
+          (e.cotizacion == null && e.sinRutaAutorizada) ||
+          (e.cotizacion?.aprobacionManual === "PENDIENTE" &&
+            (e.cotizacion.recorrido === "SIN" || e.cotizacion.recorrido === "DEVUELTO")),
       ),
       documentosPorVencer: [
         ...(await this.parametros.documentosPorVencer()),
