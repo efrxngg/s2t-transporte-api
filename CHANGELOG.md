@@ -2,6 +2,22 @@
 
 Formato de [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones con [SemVer](https://semver.org/lang/es/).
 
+## [0.12.0] - 2026-11-02
+
+### Añadido
+
+- Una ruta especial se aprueba con su recorrido (`recorrido` en `POST /expedientes/:id/cotizacion/valor-manual`): origen, destino y paradas del catálogo, tránsito y cuánto tiempo vale. Sin recorrido no se aprueba (`RECORRIDO_OBLIGATORIO`) y debe ser del servicio de la cotización.
+  - `UNICO`: recorrido de un solo uso, solo para ese expediente; no se lista ni se sugiere a otros.
+  - `VIGENCIA`: entra al catálogo con fechas y con la tarifa aprobada para el tipo de vehículo; deja de ofrecerse al vencer.
+  - `PERMANENTE`: ruta autorizada sin vencimiento, con su tarifa.
+  La cotización pasa a usar el recorrido (y su tránsito si no tenía) y la aprobación queda en la auditoría con el recorrido.
+- Rutas con vigencia (`vigenciaDesde`, `vigenciaHasta`): fuera de ella no se cotiza ni se sugiere. `GET /rutas?activas=true` devuelve las que se cotizan hoy; con `expedienteId` suma el recorrido de ese expediente.
+- Migración `0011_vigencia_rutas`.
+
+### Cambiado
+
+- Elegir una ruta vencida o de otro expediente en la cotización da `RUTA_NO_VIGENTE` o `RUTA_DE_OTRO_EXPEDIENTE`; la cotización que ya la tenía la conserva.
+
 ## [0.11.0] - 2026-11-02
 
 ### Añadido
