@@ -2,6 +2,20 @@
 
 Formato de [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones con [SemVer](https://semver.org/lang/es/).
 
+## [0.16.0] - 2026-12-05
+
+### Añadido
+
+- Validaciones lógicas de las entradas (`Shared/domain/Validaciones.ts`): cédula ecuatoriana con dígito verificador, RUC (estructura) e identificación tributaria que admite extranjeros, teléfono de 7 a 15 dígitos, nombres sin números, fechas que existen en el calendario (ya no pasa el 31 de febrero), placa según el país, año del vehículo, VIN y número de contenedor.
+- Choferes: edad entre 18 y 80 años, experiencia que cuadra con la edad y licencia profesional C a E1.
+- Solicitud: origen y destino distintos; la fecha de cargue no puede estar en el pasado ni a más de un año (al crear o al cambiarla, `FECHA_CARGUE_PASADA`).
+
+### Cambiado
+
+- Rangos en cantidades, capacidades, distancias, días y porcentajes; los motivos de rechazo y desactivación piden al menos 5 caracteres con letras.
+- `DATOS_INVALIDOS` devuelve todos los campos con error a la vez.
+- La semilla usa cédulas válidas.
+
 ## [0.15.1] - 2026-11-02
 
 ### Cambiado
