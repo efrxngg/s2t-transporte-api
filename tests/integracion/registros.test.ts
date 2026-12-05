@@ -46,7 +46,7 @@ describe("R28 · registro del conductor y auxiliar", () => {
     // Segundo chofer propio con todos sus documentos al día para que pueda ser auxiliar.
     const aux = await api.operaciones.post("/choferes", {
       nombre: "Pedro Auxiliar",
-      documento: "1799999999",
+      documento: "1700000035",
       licenciaNumero: "E-555",
       licenciaCategoria: "E",
       transportistaId: 1,

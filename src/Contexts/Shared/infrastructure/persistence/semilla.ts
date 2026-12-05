@@ -39,28 +39,28 @@ export async function sembrar(db: Db, opciones: { conEjemplo?: boolean; hoy?: st
     const usuarios = [
       {
         nombre: "Ing. Johann Benítez",
-        cedula: "1000000001",
+        cedula: "1700000001",
         correo: "jbenitez@transbolivariana.test",
         cargo: "Subgerente",
         roles: ["GERENCIA"],
       },
       {
         nombre: "Andrea Comercial",
-        cedula: "1000000002",
+        cedula: "1700000019",
         correo: "comercial@transbolivariana.test",
         cargo: "Comercial",
         roles: ["COMERCIAL"],
       },
       {
         nombre: "Marco Coordinador",
-        cedula: "1000000003",
+        cedula: "1700000027",
         correo: "operaciones@transbolivariana.test",
         cargo: "Coordinador logístico",
         roles: ["OPERACIONES"],
       },
       {
         nombre: "Lucía Asistente",
-        cedula: "1000000004",
+        cedula: "1700000035",
         correo: "asistente@transbolivariana.test",
         cargo: "Asistente de operaciones",
         roles: ["COMERCIAL", "OPERACIONES"],
@@ -333,7 +333,7 @@ export async function sembrar(db: Db, opciones: { conEjemplo?: boolean; hoy?: st
       .insert(t.choferes)
       .values({
         nombre: "Carlos Rodríguez Gómez",
-        documento: "1712345678",
+        documento: "1712345675",
         nacionalidad: "Ecuatoriana",
         licenciaNumero: "E-1234567",
         licenciaCategoria: "E",

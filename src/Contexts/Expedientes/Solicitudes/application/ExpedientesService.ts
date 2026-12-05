@@ -10,7 +10,8 @@ import type { Actor } from "../../../Shared/domain/Actor";
 import { type ArchivoSubido, validarArchivo } from "../../../Shared/domain/Archivo";
 import { dec, esNumeroPositivo } from "../../../Shared/domain/Dinero";
 import { NoEncontrado, ReglaIncumplida } from "../../../Shared/domain/errors";
-import { ahora, anio, hoy } from "../../../Shared/domain/Fecha";
+import { ahora, anio, hoy, sumarDias } from "../../../Shared/domain/Fecha";
+import { normalizarTexto } from "../../../Shared/domain/Validaciones";
 import type { AlmacenAdjuntos } from "../../../Shared/infrastructure/AlmacenAdjuntos";
 import type { Db } from "../../../Shared/infrastructure/persistence/db";
 import type { ClientesService, DatosClienteNuevo } from "../../Clientes/application/ClientesService";
@@ -322,6 +323,19 @@ export class ExpedientesService {
     };
     const o = await lugar(entrada.origenId, entrada.origen, anterior?.origenId, "origen");
     const d = await lugar(entrada.destinoId, entrada.destino, anterior?.destinoId, "destino");
+    if ((o.id != null && o.id === d.id) || normalizarTexto(o.texto) === normalizarTexto(d.texto)) {
+      throw new ReglaIncumplida("El origen y el destino no pueden ser el mismo", "ORIGEN_IGUAL_DESTINO");
+    }
+    // Al editar, la fecha solo se revisa si cambió: una solicitud vieja puede conservar la suya.
+    if (!anterior || anterior.fechaCargue !== entrada.fechaCargue) {
+      const hoyEc = hoy();
+      if (entrada.fechaCargue < hoyEc) {
+        throw new ReglaIncumplida("La fecha de cargue no puede estar en el pasado", "FECHA_CARGUE_PASADA");
+      }
+      if (entrada.fechaCargue > sumarDias(hoyEc, 365)) {
+        throw new ReglaIncumplida("La fecha de cargue no puede superar un año desde hoy", "FECHA_CARGUE_LEJANA");
+      }
+    }
     // El servicio sale de los países cuando se conocen: del catálogo o del texto «Ciudad, País».
     const paises = o.localidad && d.localidad ? [] : await this.parametros.paisesDelCatalogo();
     const paisDe = (x: typeof o) => x.localidad?.pais ?? paisDelTexto(x.texto, paises);

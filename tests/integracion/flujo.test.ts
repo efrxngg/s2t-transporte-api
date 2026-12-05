@@ -53,7 +53,7 @@ describe("Flujo del MVP: solicitud → cotización → verificación → aprobac
             razonSocial: "Nuevo S.A.",
             identificacion: "1799999999001",
             contacto: "Ana",
-            telefono: "0999",
+            telefono: "0999123456",
             correo: "ana@nuevo.test",
           },
         },

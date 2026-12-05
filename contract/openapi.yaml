@@ -671,13 +671,11 @@ paths:
           required: false
           schema:
             type: string
-            format: date
         - name: hasta
           in: query
           required: false
           schema:
             type: string
-            format: date
       responses:
         "200":
           description: OK
@@ -735,13 +733,11 @@ paths:
           required: false
           schema:
             type: string
-            format: date
         - name: hasta
           in: query
           required: false
           schema:
             type: string
-            format: date
       responses:
         "200":
           description: OK
@@ -1158,31 +1154,32 @@ paths:
                 distanciaKm:
                   anyOf:
                     - type: integer
-                      minimum: 0
+                      minimum: 1
+                      maximum: 10000
                     - type: "null"
                   default: null
                 transitoDias:
                   anyOf:
                     - type: integer
                       minimum: 0
+                      maximum: 60
                     - type: "null"
                   default: null
                 paradas:
                   anyOf:
                     - type: integer
                       minimum: 0
+                      maximum: 50
                     - type: "null"
                   default: null
                 vigenciaDesde:
                   anyOf:
                     - type: string
-                      format: date
                     - type: "null"
                   default: null
                 vigenciaHasta:
                   anyOf:
                     - type: string
-                      format: date
                     - type: "null"
                   default: null
                 condicionesPagoIds:
@@ -1360,31 +1357,32 @@ paths:
                 distanciaKm:
                   anyOf:
                     - type: integer
-                      minimum: 0
+                      minimum: 1
+                      maximum: 10000
                     - type: "null"
                   default: null
                 transitoDias:
                   anyOf:
                     - type: integer
                       minimum: 0
+                      maximum: 60
                     - type: "null"
                   default: null
                 paradas:
                   anyOf:
                     - type: integer
                       minimum: 0
+                      maximum: 50
                     - type: "null"
                   default: null
                 vigenciaDesde:
                   anyOf:
                     - type: string
-                      format: date
                     - type: "null"
                   default: null
                 vigenciaHasta:
                   anyOf:
                     - type: string
-                      format: date
                     - type: "null"
                   default: null
                 condicionesPagoIds:
@@ -1761,11 +1759,9 @@ paths:
                   pattern: ^\d+(\.\d{1,4})?$
                 vigenciaDesde:
                   type: string
-                  format: date
                 vigenciaHasta:
                   anyOf:
                     - type: string
-                      format: date
                     - type: "null"
                   default: null
               required:
@@ -2462,8 +2458,8 @@ paths:
               properties:
                 placaTracto:
                   type: string
-                  minLength: 1
                   maxLength: 12
+                  minLength: 1
                 placaRemolque:
                   anyOf:
                     - type: string
@@ -2643,8 +2639,8 @@ paths:
               properties:
                 placaTracto:
                   type: string
-                  minLength: 1
                   maxLength: 12
+                  minLength: 1
                 placaRemolque:
                   anyOf:
                     - type: string
@@ -2863,7 +2859,6 @@ paths:
                 fechaNacimiento:
                   anyOf:
                     - type: string
-                      format: date
                     - type: "null"
                   default: null
                 direccion:
@@ -2893,7 +2888,6 @@ paths:
                 licenciaCategoria:
                   anyOf:
                     - type: string
-                      maxLength: 4
                     - type: "null"
                   default: null
                 licenciaPais:
@@ -2906,6 +2900,7 @@ paths:
                   anyOf:
                     - type: integer
                       minimum: 0
+                      maximum: 60
                     - type: "null"
                   default: null
                 transportistaId:
@@ -2973,7 +2968,6 @@ paths:
                 fechaNacimiento:
                   anyOf:
                     - type: string
-                      format: date
                     - type: "null"
                   default: null
                 direccion:
@@ -3003,7 +2997,6 @@ paths:
                 licenciaCategoria:
                   anyOf:
                     - type: string
-                      maxLength: 4
                     - type: "null"
                   default: null
                 licenciaPais:
@@ -3016,6 +3009,7 @@ paths:
                   anyOf:
                     - type: integer
                       minimum: 0
+                      maximum: 60
                     - type: "null"
                   default: null
                 transportistaId:
@@ -3177,7 +3171,6 @@ paths:
                 vence:
                   anyOf:
                     - type: string
-                      format: date
                     - type: "null"
                   default: null
               required:
@@ -3464,6 +3457,7 @@ paths:
                 diasAlerta:
                   type: integer
                   minimum: 0
+                  maximum: 365
               required:
                 - nombre
                 - aplicaA
@@ -3524,6 +3518,7 @@ paths:
                 diasAlerta:
                   type: integer
                   minimum: 0
+                  maximum: 365
               required:
                 - nombre
                 - aplicaA
@@ -3607,6 +3602,7 @@ paths:
                   anyOf:
                     - type: integer
                       minimum: 0
+                      maximum: 60
                     - type: "null"
                   default: null
                 documentosRequeridos:
@@ -3618,7 +3614,8 @@ paths:
                 auxiliarDesdeHoras:
                   anyOf:
                     - type: integer
-                      minimum: 0
+                      minimum: 1
+                      maximum: 168
                     - type: "null"
                   default: null
               required:
@@ -3680,6 +3677,7 @@ paths:
                   anyOf:
                     - type: integer
                       minimum: 0
+                      maximum: 60
                     - type: "null"
                   default: null
                 documentosRequeridos:
@@ -3691,7 +3689,8 @@ paths:
                 auxiliarDesdeHoras:
                   anyOf:
                     - type: integer
-                      minimum: 0
+                      minimum: 1
+                      maximum: 168
                     - type: "null"
                   default: null
               required:
@@ -4355,7 +4354,6 @@ paths:
                 vence:
                   anyOf:
                     - type: string
-                      format: date
                     - type: "null"
                   default: null
               required:
@@ -4639,7 +4637,6 @@ paths:
                   default: null
                 fechaCargue:
                   type: string
-                  format: date
                 tipoCarga:
                   type: string
                   minLength: 1
@@ -4908,7 +4905,6 @@ paths:
                   default: null
                 fechaCargue:
                   type: string
-                  format: date
                 tipoCarga:
                   type: string
                   minLength: 1
@@ -5103,7 +5099,8 @@ paths:
                         distanciaKm:
                           anyOf:
                             - type: integer
-                              minimum: 0
+                              minimum: 1
+                              maximum: 10000
                             - type: "null"
                           default: null
                         origenLatitud:
@@ -5172,7 +5169,7 @@ paths:
                 vigenciaDias:
                   anyOf:
                     - type: integer
-                      minimum: 0
+                      minimum: 1
                     - type: "null"
                   default: null
                 condicionPagoId:
@@ -5191,6 +5188,7 @@ paths:
                   anyOf:
                     - type: integer
                       minimum: 0
+                      maximum: 60
                     - type: "null"
                   default: null
               required:
@@ -5267,7 +5265,8 @@ paths:
                         distanciaKm:
                           anyOf:
                             - type: integer
-                              minimum: 0
+                              minimum: 1
+                              maximum: 10000
                             - type: "null"
                           default: null
                         origenLatitud:
@@ -5336,7 +5335,7 @@ paths:
                 vigenciaDias:
                   anyOf:
                     - type: integer
-                      minimum: 0
+                      minimum: 1
                     - type: "null"
                   default: null
                 condicionPagoId:
@@ -5355,6 +5354,7 @@ paths:
                   anyOf:
                     - type: integer
                       minimum: 0
+                      maximum: 60
                     - type: "null"
                   default: null
               required:
@@ -5417,13 +5417,11 @@ paths:
                         vigenciaDesde:
                           anyOf:
                             - type: string
-                              format: date
                             - type: "null"
                           default: null
                         vigenciaHasta:
                           anyOf:
                             - type: string
-                              format: date
                             - type: "null"
                           default: null
                       required:
@@ -5488,31 +5486,32 @@ paths:
                 distanciaKm:
                   anyOf:
                     - type: integer
-                      minimum: 0
+                      minimum: 1
+                      maximum: 10000
                     - type: "null"
                   default: null
                 transitoDias:
                   anyOf:
                     - type: integer
                       minimum: 0
+                      maximum: 60
                     - type: "null"
                   default: null
                 paradas:
                   anyOf:
                     - type: integer
                       minimum: 0
+                      maximum: 50
                     - type: "null"
                   default: null
                 vigenciaDesde:
                   anyOf:
                     - type: string
-                      format: date
                     - type: "null"
                   default: null
                 vigenciaHasta:
                   anyOf:
                     - type: string
-                      format: date
                     - type: "null"
                   default: null
                 condicionesPagoIds:

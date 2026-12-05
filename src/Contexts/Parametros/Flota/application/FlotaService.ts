@@ -18,6 +18,7 @@ import {
   transportistas,
   unidades,
 } from "../../Shared/infrastructure/schema";
+import { validarEdadYExperiencia } from "../domain/Chofer";
 import { CATEGORIAS_LICENCIA, estadoDocumento, rangoLicencia, resumirDocumentos } from "../domain/Documentos";
 
 export type DatosTipoVehiculo = {
@@ -396,6 +397,7 @@ export class FlotaService {
 
   async guardarChofer(actor: Actor, id: number | null, datos: DatosChofer) {
     await this.obtenerTransportista(datos.transportistaId);
+    validarEdadYExperiencia(datos, hoy());
     if (datos.licenciaCategoria && rangoLicencia(datos.licenciaCategoria) < 0) {
       throw new ReglaIncumplida(`Categoría de licencia desconocida: ${datos.licenciaCategoria}`, "LICENCIA_INVALIDA");
     }

@@ -46,7 +46,7 @@ describe("Condiciones de pago", () => {
             razonSocial: "Cliente Contado S.A.",
             identificacion: "1799999999101",
             contacto: "Ana",
-            telefono: "0999",
+            telefono: "0999123456",
             correo: "ana@contado.test",
           },
         },
@@ -152,7 +152,7 @@ describe("Vigencia de la oferta y tránsito", () => {
       rutaId: 1,
       tipoVehiculoId: 1,
       lineas: [],
-      transitoDias: 99,
+      transitoDias: 30,
     });
     expect(r.json.cotizacion.transitoDias).toBe(7);
   });

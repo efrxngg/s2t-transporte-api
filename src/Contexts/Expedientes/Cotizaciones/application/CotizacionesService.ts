@@ -12,6 +12,7 @@ import type { Actor } from "../../../Shared/domain/Actor";
 import { dec, esNumeroPositivo, usd } from "../../../Shared/domain/Dinero";
 import { NoEncontrado, Prohibido, ReglaIncumplida } from "../../../Shared/domain/errors";
 import { ahora, anio, diasEntre, hoy } from "../../../Shared/domain/Fecha";
+import { esMotivo } from "../../../Shared/domain/Validaciones";
 import type { Db } from "../../../Shared/infrastructure/persistence/db";
 import { numeroCotizacion } from "../../Shared/infrastructure/Numeracion";
 import {
@@ -574,7 +575,12 @@ export class CotizacionesService {
     if (cot.aprobacionManual !== "PENDIENTE") {
       throw new ReglaIncumplida("La cotización no tiene un valor manual pendiente de aprobación", "ESTADO_INVALIDO");
     }
-    if (!aprobado && !nota?.trim()) throw new ReglaIncumplida("El rechazo exige un motivo", "MOTIVO_OBLIGATORIO");
+    if (!aprobado && !esMotivo(nota ?? "")) {
+      throw new ReglaIncumplida(
+        "El rechazo exige un motivo de al menos 5 caracteres, con letras",
+        "MOTIVO_OBLIGATORIO",
+      );
+    }
     let recorrido: RecorridoAprobado | null = null;
     if (aprobado && cot.ruta.especial) {
       if (!cot.recorridoPropuesto) {
