@@ -2,6 +2,24 @@
 
 Formato de [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones con [SemVer](https://semver.org/lang/es/).
 
+## [0.17.0] - 2026-12-06
+
+### Añadido
+
+- Inicio de sesión con OAuth 2.0: la API es el servidor de autorización. `POST /oauth/token` (grants `password` y `refresh_token`, JSON o formulario) y `POST /oauth/revoke` (RFC 7009).
+- Acceso con JWT de 15 min (`Authorization: Bearer`) y refresco opaco de 8 h que rota en cada uso; reusar un refresco ya usado revoca toda la familia. Desactivar a un usuario o restablecer su contraseña cierra sus sesiones.
+- Contraseñas con Argon2id (8 a 100 caracteres, con letra y número) y bloqueo de 15 min tras 5 fallos por correo.
+- Un usuario con varios roles elige uno con `scope=rol:CODIGO`; sin él responde `ROL_REQUERIDO` con los roles disponibles.
+- `PUT /accesos/usuarios/:id/clave` para restablecer la contraseña y `scripts/clave.ts` para cambiarla desde la consola; la creación de usuarios pide una contraseña inicial.
+- Migración `0015_autenticacion`: `par_usuarios.clave_hash` y `par_tokens_refresco`.
+- `AUTH_SECRET` es obligatorio con `NODE_ENV=production`.
+
+### Cambiado
+
+- El actor sale del token de acceso; se eliminan `X-User` / `X-Role` y las rutas `/accesos/ingreso` y `/accesos/ingreso/usuarios`.
+- La semilla da a los usuarios la contraseña de demostración (`SEED_CLAVE`) y el usuario de Gerencia pasa a `gerencia@transbolivariana.test`.
+- El contrato OpenAPI declara `bearerAuth` y las rutas públicas de `/oauth`.
+
 ## [0.16.0] - 2026-12-05
 
 ### Añadido
