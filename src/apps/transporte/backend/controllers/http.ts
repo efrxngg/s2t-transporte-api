@@ -7,7 +7,7 @@ export type Env = { Variables: { actor: Actor } };
 
 export function error(
   c: Context,
-  status: 400 | 401 | 403 | 404 | 409 | 422 | 500,
+  status: 400 | 401 | 403 | 404 | 409 | 422 | 429 | 500,
   codigo: string,
   mensaje: string,
   detalle?: unknown,
@@ -23,18 +23,26 @@ export const manejarErrores: ErrorHandler = (err, c) => {
 };
 
 /**
- * Seguridad simulada del MVP: el BFF manda el usuario elegido en X-User y el rol con que
- * entró en X-Role. La API no autentica; usa estos datos para auditoría y separación de funciones.
+ * El actor sale del token de acceso de OAuth 2.0 (`Authorization: Bearer`): lo firma esta misma
+ * API en /oauth/token y lleva el usuario y el rol con que entró.
  */
-export const actorDesdeCabeceras: MiddlewareHandler<Env> = async (c, next) => {
-  const usuario = c.req.header("X-User");
-  const rol = c.req.header("X-Role");
-  if (!usuario || !/^\d+$/.test(usuario) || !rol) {
-    return error(c, 401, "SIN_USUARIO", "Faltan las cabeceras X-User y X-Role");
-  }
-  c.set("actor", { usuarioId: Number(usuario), rol });
-  await next();
-};
+export function actorDesdeToken(leer: (token: string) => Promise<Actor | null>): MiddlewareHandler<Env> {
+  return async (c, next) => {
+    const encabezado = c.req.header("Authorization") ?? "";
+    const token = /^Bearer\s+(\S+)$/i.exec(encabezado)?.[1];
+    if (!token) {
+      c.header("WWW-Authenticate", 'Bearer realm="s2t-transporte"');
+      return error(c, 401, "SIN_TOKEN", "Falta el token de acceso (Authorization: Bearer)");
+    }
+    const actor = await leer(token);
+    if (!actor) {
+      c.header("WWW-Authenticate", 'Bearer realm="s2t-transporte", error="invalid_token"');
+      return error(c, 401, "TOKEN_INVALIDO", "El token de acceso no es válido o venció");
+    }
+    c.set("actor", actor);
+    await next();
+  };
+}
 
 export function idParam(c: Context, nombre = "id"): number {
   const valor = Number(c.req.param(nombre));

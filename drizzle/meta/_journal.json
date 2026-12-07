@@ -106,6 +106,13 @@
       "when": 1793673617844,
       "tag": "0014_condiciones_comerciales",
       "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "6",
+      "when": 1796599117668,
+      "tag": "0015_autenticacion",
+      "breakpoints": true
     }
   ]
 }

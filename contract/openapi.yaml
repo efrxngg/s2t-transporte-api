@@ -1,8 +1,8 @@
 openapi: 3.1.0
 info:
   title: s2t-transporte-api
-  version: 0.15.1
-  description: Módulos expedientes y parámetros del Módulo de Transporte SCRUM2TRANS. Solo la llama s2t-consola-bff, que envía el usuario y el rol en X-User y X-Role.
+  version: 0.16.0
+  description: "Módulos expedientes y parámetros del Módulo de Transporte SCRUM2TRANS. Solo la llama s2t-consola-bff. Es también el servidor de autorización OAuth 2.0 (/oauth/token): el acceso es un JWT en Authorization: Bearer."
 servers:
   - url: http://localhost:3002
 paths:
@@ -29,12 +29,12 @@ paths:
           $ref: "#/components/responses/Error"
         "422":
           $ref: "#/components/responses/Error"
-  /accesos/ingreso/usuarios:
-    get:
+  /oauth/token:
+    post:
       tags:
-        - Público
-      summary: Usuarios activos para el selector de ingreso
-      operationId: getAccesosIngresoUsuarios
+        - Autenticación
+      summary: Obtener tokens con correo y contraseña, o renovarlos con el de refresco
+      operationId: postOauthToken
       parameters: []
       responses:
         "200":
@@ -52,15 +52,45 @@ paths:
           $ref: "#/components/responses/Error"
         "422":
           $ref: "#/components/responses/Error"
-  /accesos/contexto:
-    get:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - type: object
+                  properties:
+                    grant_type:
+                      const: password
+                    username:
+                      type: string
+                      minLength: 1
+                    password:
+                      type: string
+                      minLength: 1
+                    scope:
+                      type: string
+                  required:
+                    - grant_type
+                    - username
+                    - password
+                - type: object
+                  properties:
+                    grant_type:
+                      const: refresh_token
+                    refresh_token:
+                      type: string
+                      minLength: 1
+                  required:
+                    - grant_type
+                    - refresh_token
+  /oauth/revoke:
+    post:
       tags:
-        - Accesos
-      summary: Usuario y permisos del rol con que entró
-      operationId: getAccesosContexto
-      parameters:
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+        - Autenticación
+      summary: "Cerrar la sesión: revoca el token de refresco"
+      operationId: postOauthRevoke
+      parameters: []
       responses:
         "200":
           description: OK
@@ -77,15 +107,27 @@ paths:
           $ref: "#/components/responses/Error"
         "422":
           $ref: "#/components/responses/Error"
-  /accesos/ingreso:
-    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                token:
+                  type: string
+                  minLength: 1
+              required:
+                - token
+  /accesos/contexto:
+    get:
       tags:
         - Accesos
-      summary: Registrar el ingreso del usuario elegido
-      operationId: postAccesosIngreso
-      parameters:
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+      summary: Usuario y permisos del rol con que entró
+      operationId: getAccesosContexto
+      parameters: []
+      security:
+        - bearerAuth: []
       responses:
         "200":
           description: OK
@@ -108,9 +150,9 @@ paths:
         - Accesos
       summary: Usuarios con roles y permisos efectivos
       operationId: getAccesosUsuarios
-      parameters:
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+      parameters: []
+      security:
+        - bearerAuth: []
       responses:
         "200":
           description: OK
@@ -132,9 +174,9 @@ paths:
         - Accesos
       summary: Crear usuario
       operationId: postAccesosUsuarios
-      parameters:
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+      parameters: []
+      security:
+        - bearerAuth: []
       responses:
         "201":
           description: OK
@@ -178,11 +220,55 @@ paths:
                   items:
                     type: integer
                     minimum: 1
+                clave:
+                  type: string
               required:
                 - nombre
                 - cedula
                 - correo
                 - roles
+                - clave
+  /accesos/usuarios/{id}/clave:
+    put:
+      tags:
+        - Accesos
+      summary: Restablecer la contraseña de un usuario
+      operationId: putAccesosUsuariosIdClave
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                clave:
+                  type: string
+              required:
+                - clave
   /accesos/usuarios/{id}:
     put:
       tags:
@@ -195,8 +281,8 @@ paths:
           required: true
           schema:
             type: string
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+      security:
+        - bearerAuth: []
       responses:
         "200":
           description: OK
@@ -251,8 +337,8 @@ paths:
           required: true
           schema:
             type: string
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+      security:
+        - bearerAuth: []
       responses:
         "201":
           description: OK
@@ -297,8 +383,8 @@ paths:
           required: true
           schema:
             type: string
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+      security:
+        - bearerAuth: []
       responses:
         "200":
           description: OK
@@ -335,9 +421,9 @@ paths:
         - Accesos
       summary: Roles con sus permisos
       operationId: getAccesosRoles
-      parameters:
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+      parameters: []
+      security:
+        - bearerAuth: []
       responses:
         "200":
           description: OK
@@ -359,9 +445,9 @@ paths:
         - Accesos
       summary: Crear rol
       operationId: postAccesosRoles
-      parameters:
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+      parameters: []
+      security:
+        - bearerAuth: []
       responses:
         "201":
           description: OK
@@ -412,8 +498,8 @@ paths:
           required: true
           schema:
             type: string
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+      security:
+        - bearerAuth: []
       responses:
         "200":
           description: OK
@@ -458,9 +544,9 @@ paths:
         - Accesos
       summary: Catálogo de permisos
       operationId: getAccesosPermisos
-      parameters:
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+      parameters: []
+      security:
+        - bearerAuth: []
       responses:
         "200":
           description: OK
@@ -482,9 +568,9 @@ paths:
         - Accesos
       summary: Agregar un permiso propio al catálogo
       operationId: postAccesosPermisos
-      parameters:
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+      parameters: []
+      security:
+        - bearerAuth: []
       responses:
         "201":
           description: OK
@@ -541,8 +627,8 @@ paths:
           required: true
           schema:
             type: string
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+      security:
+        - bearerAuth: []
       responses:
         "200":
           description: OK
@@ -594,8 +680,8 @@ paths:
           required: true
           schema:
             type: string
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+      security:
+        - bearerAuth: []
       responses:
         "201":
           description: OK
@@ -635,8 +721,6 @@ paths:
       summary: Consultar la auditoría de parámetros y expedientes
       operationId: getAuditoria
       parameters:
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
         - name: dominio
           in: query
           required: false
@@ -676,6 +760,8 @@ paths:
           required: false
           schema:
             type: string
+      security:
+        - bearerAuth: []
       responses:
         "200":
           description: OK
@@ -699,8 +785,6 @@ paths:
       summary: Auditoría de la parametrización
       operationId: getParametrosAuditoria
       parameters:
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
         - name: dominio
           in: query
           required: false
@@ -738,6 +822,8 @@ paths:
           required: false
           schema:
             type: string
+      security:
+        - bearerAuth: []
       responses:
         "200":
           description: OK
@@ -760,9 +846,9 @@ paths:
         - Localidades
       summary: Localidades (activas=true para elegir)
       operationId: getLocalidades
-      parameters:
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+      parameters: []
+      security:
+        - bearerAuth: []
       responses:
         "200":
           description: OK
@@ -784,9 +870,9 @@ paths:
         - Localidades
       summary: Crear localidad
       operationId: postLocalidades
-      parameters:
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+      parameters: []
+      security:
+        - bearerAuth: []
       responses:
         "201":
           description: OK
@@ -858,8 +944,6 @@ paths:
       summary: Página del catálogo de localidades con filtros
       operationId: getLocalidadesBuscar
       parameters:
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
         - name: q
           in: query
           required: false
@@ -913,6 +997,8 @@ paths:
             type: string
             pattern: ^\d+$
             default: "10"
+      security:
+        - bearerAuth: []
       responses:
         "200":
           description: OK
@@ -935,9 +1021,9 @@ paths:
         - Localidades
       summary: Etiquetas en uso (hotel, gasolinera…) con cuántas localidades las tienen
       operationId: getLocalidadesEtiquetas
-      parameters:
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+      parameters: []
+      security:
+        - bearerAuth: []
       responses:
         "200":
           description: OK
@@ -966,8 +1052,8 @@ paths:
           required: true
           schema:
             type: string
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+      security:
+        - bearerAuth: []
       responses:
         "200":
           description: OK
@@ -1042,8 +1128,8 @@ paths:
           required: true
           schema:
             type: string
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+      security:
+        - bearerAuth: []
       responses:
         "201":
           description: OK
@@ -1082,9 +1168,9 @@ paths:
         - Rutas y tarifas
       summary: "Rutas autorizadas (activas=true: las que se cotizan hoy; expedienteId suma su recorrido)"
       operationId: getRutas
-      parameters:
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+      parameters: []
+      security:
+        - bearerAuth: []
       responses:
         "200":
           description: OK
@@ -1106,9 +1192,9 @@ paths:
         - Rutas y tarifas
       summary: Crear ruta
       operationId: postRutas
-      parameters:
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+      parameters: []
+      security:
+        - bearerAuth: []
       responses:
         "201":
           description: OK
@@ -1198,8 +1284,6 @@ paths:
       summary: Ruta autorizada activa entre dos localidades (o null)
       operationId: getRutasSugerida
       parameters:
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
         - name: origenId
           in: query
           required: false
@@ -1212,6 +1296,8 @@ paths:
           schema:
             type: string
             pattern: ^\d+$
+      security:
+        - bearerAuth: []
       responses:
         "200":
           description: OK
@@ -1235,8 +1321,6 @@ paths:
       summary: Rutas activas entre dos localidades, la preferida primero, con la tarifa vigente del tipo de vehículo
       operationId: getRutasAlternativas
       parameters:
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
         - name: origenId
           in: query
           required: false
@@ -1255,6 +1339,8 @@ paths:
           schema:
             type: string
             pattern: ^\d+$
+      security:
+        - bearerAuth: []
       responses:
         "200":
           description: OK
@@ -1283,8 +1369,8 @@ paths:
           required: true
           schema:
             type: string
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+      security:
+        - bearerAuth: []
       responses:
         "200":
           description: OK
@@ -1313,8 +1399,8 @@ paths:
           required: true
           schema:
             type: string
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+      security:
+        - bearerAuth: []
       responses:
         "200":
           description: OK
@@ -1406,8 +1492,8 @@ paths:
           required: true
           schema:
             type: string
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+      security:
+        - bearerAuth: []
       responses:
         "201":
           description: OK
@@ -1446,9 +1532,9 @@ paths:
         - Condiciones comerciales
       summary: Condiciones de pago (activas=true para ofrecer)
       operationId: getCondicionesPago
-      parameters:
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+      parameters: []
+      security:
+        - bearerAuth: []
       responses:
         "200":
           description: OK
@@ -1470,9 +1556,9 @@ paths:
         - Condiciones comerciales
       summary: Crear condición de pago
       operationId: postCondicionesPago
-      parameters:
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+      parameters: []
+      security:
+        - bearerAuth: []
       responses:
         "201":
           description: OK
@@ -1531,8 +1617,8 @@ paths:
           required: true
           schema:
             type: string
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+      security:
+        - bearerAuth: []
       responses:
         "200":
           description: OK
@@ -1591,8 +1677,8 @@ paths:
           required: true
           schema:
             type: string
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+      security:
+        - bearerAuth: []
       responses:
         "201":
           description: OK
@@ -1631,9 +1717,9 @@ paths:
         - Condiciones comerciales
       summary: Vigencia sugerida y máxima de las ofertas
       operationId: getOfertasVigencia
-      parameters:
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+      parameters: []
+      security:
+        - bearerAuth: []
       responses:
         "200":
           description: OK
@@ -1655,9 +1741,9 @@ paths:
         - Condiciones comerciales
       summary: Cambiar la vigencia sugerida y máxima de las ofertas
       operationId: putOfertasVigencia
-      parameters:
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+      parameters: []
+      security:
+        - bearerAuth: []
       responses:
         "200":
           description: OK
@@ -1698,9 +1784,9 @@ paths:
         - Rutas y tarifas
       summary: Tabla ruta × tipo de vehículo
       operationId: getTarifas
-      parameters:
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+      parameters: []
+      security:
+        - bearerAuth: []
       responses:
         "200":
           description: OK
@@ -1722,9 +1808,9 @@ paths:
         - Rutas y tarifas
       summary: Cambiar tarifa autorizada
       operationId: putTarifas
-      parameters:
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+      parameters: []
+      security:
+        - bearerAuth: []
       responses:
         "200":
           description: OK
@@ -1781,8 +1867,8 @@ paths:
           required: true
           schema:
             type: string
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+      security:
+        - bearerAuth: []
       responses:
         "200":
           description: OK
@@ -1805,9 +1891,9 @@ paths:
         - Rutas y tarifas
       summary: IVA por tipo de servicio
       operationId: getImpuestos
-      parameters:
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+      parameters: []
+      security:
+        - bearerAuth: []
       responses:
         "200":
           description: OK
@@ -1836,8 +1922,8 @@ paths:
           required: true
           schema:
             type: string
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+      security:
+        - bearerAuth: []
       responses:
         "200":
           description: OK
@@ -1874,9 +1960,9 @@ paths:
         - Flota
       summary: Clases de carga (activas=true para elegir)
       operationId: getClasesCarga
-      parameters:
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+      parameters: []
+      security:
+        - bearerAuth: []
       responses:
         "200":
           description: OK
@@ -1898,9 +1984,9 @@ paths:
         - Flota
       summary: Crear clase de carga
       operationId: postClasesCarga
-      parameters:
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+      parameters: []
+      security:
+        - bearerAuth: []
       responses:
         "201":
           description: OK
@@ -1942,8 +2028,8 @@ paths:
           required: true
           schema:
             type: string
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+      security:
+        - bearerAuth: []
       responses:
         "200":
           description: OK
@@ -1985,8 +2071,8 @@ paths:
           required: true
           schema:
             type: string
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+      security:
+        - bearerAuth: []
       responses:
         "201":
           description: OK
@@ -2025,9 +2111,9 @@ paths:
         - Flota
       summary: Categorías de licencia, de menor a mayor
       operationId: getLicencias
-      parameters:
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+      parameters: []
+      security:
+        - bearerAuth: []
       responses:
         "200":
           description: OK
@@ -2050,9 +2136,9 @@ paths:
         - Flota
       summary: Tipos de vehículo
       operationId: getTiposVehiculo
-      parameters:
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+      parameters: []
+      security:
+        - bearerAuth: []
       responses:
         "200":
           description: OK
@@ -2074,9 +2160,9 @@ paths:
         - Flota
       summary: Crear tipo de vehículo
       operationId: postTiposVehiculo
-      parameters:
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+      parameters: []
+      security:
+        - bearerAuth: []
       responses:
         "201":
           description: OK
@@ -2143,8 +2229,8 @@ paths:
           required: true
           schema:
             type: string
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+      security:
+        - bearerAuth: []
       responses:
         "200":
           description: OK
@@ -2205,9 +2291,9 @@ paths:
         - Flota
       summary: Transportistas propios y terceros
       operationId: getTransportistas
-      parameters:
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+      parameters: []
+      security:
+        - bearerAuth: []
       responses:
         "200":
           description: OK
@@ -2229,9 +2315,9 @@ paths:
         - Flota
       summary: Crear transportista
       operationId: postTransportistas
-      parameters:
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+      parameters: []
+      security:
+        - bearerAuth: []
       responses:
         "201":
           description: OK
@@ -2297,8 +2383,8 @@ paths:
           required: true
           schema:
             type: string
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+      security:
+        - bearerAuth: []
       responses:
         "200":
           description: OK
@@ -2362,8 +2448,8 @@ paths:
           required: true
           schema:
             type: string
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+      security:
+        - bearerAuth: []
       responses:
         "201":
           description: OK
@@ -2406,9 +2492,9 @@ paths:
         - Flota
       summary: Unidades con tipo, flota y documentos
       operationId: getUnidades
-      parameters:
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+      parameters: []
+      security:
+        - bearerAuth: []
       responses:
         "200":
           description: OK
@@ -2430,9 +2516,9 @@ paths:
         - Flota
       summary: Crear unidad
       operationId: postUnidades
-      parameters:
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+      parameters: []
+      security:
+        - bearerAuth: []
       responses:
         "201":
           description: OK
@@ -2612,8 +2698,8 @@ paths:
           required: true
           schema:
             type: string
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+      security:
+        - bearerAuth: []
       responses:
         "200":
           description: OK
@@ -2785,9 +2871,9 @@ paths:
         - Flota
       summary: Choferes con flota y documentos
       operationId: getChoferes
-      parameters:
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+      parameters: []
+      security:
+        - bearerAuth: []
       responses:
         "200":
           description: OK
@@ -2809,9 +2895,9 @@ paths:
         - Flota
       summary: Crear chofer
       operationId: postChoferes
-      parameters:
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+      parameters: []
+      security:
+        - bearerAuth: []
       responses:
         "201":
           description: OK
@@ -2922,8 +3008,8 @@ paths:
           required: true
           schema:
             type: string
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+      security:
+        - bearerAuth: []
       responses:
         "200":
           description: OK
@@ -3031,8 +3117,8 @@ paths:
           required: true
           schema:
             type: string
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+      security:
+        - bearerAuth: []
       responses:
         "200":
           description: OK
@@ -3061,8 +3147,8 @@ paths:
           required: true
           schema:
             type: string
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+      security:
+        - bearerAuth: []
       responses:
         "200":
           description: OK
@@ -3091,8 +3177,8 @@ paths:
           required: true
           schema:
             type: string
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+      security:
+        - bearerAuth: []
       responses:
         "200":
           description: OK
@@ -3115,9 +3201,9 @@ paths:
         - Flota
       summary: Registrar o renovar un documento
       operationId: putDocumentos
-      parameters:
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+      parameters: []
+      security:
+        - bearerAuth: []
       responses:
         "200":
           description: OK
@@ -3187,8 +3273,8 @@ paths:
           required: true
           schema:
             type: string
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+      security:
+        - bearerAuth: []
       responses:
         "200":
           description: OK
@@ -3228,8 +3314,8 @@ paths:
           required: true
           schema:
             type: string
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+      security:
+        - bearerAuth: []
       responses:
         "200":
           description: Archivo
@@ -3260,8 +3346,8 @@ paths:
           required: true
           schema:
             type: string
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+      security:
+        - bearerAuth: []
       responses:
         "200":
           description: OK
@@ -3289,8 +3375,8 @@ paths:
           required: true
           schema:
             type: string
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+      security:
+        - bearerAuth: []
       responses:
         "200":
           description: OK
@@ -3336,8 +3422,8 @@ paths:
           required: true
           schema:
             type: string
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+      security:
+        - bearerAuth: []
       responses:
         "200":
           description: Archivo
@@ -3362,9 +3448,9 @@ paths:
         - Flota
       summary: Documentos en su ventana de alerta
       operationId: getDocumentosPorVencer
-      parameters:
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+      parameters: []
+      security:
+        - bearerAuth: []
       responses:
         "200":
           description: OK
@@ -3387,9 +3473,9 @@ paths:
         - Flota
       summary: Tipos de documento obligatorios
       operationId: getTiposDocumento
-      parameters:
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+      parameters: []
+      security:
+        - bearerAuth: []
       responses:
         "200":
           description: OK
@@ -3411,9 +3497,9 @@ paths:
         - Flota
       summary: Crear tipo de documento
       operationId: postTiposDocumento
-      parameters:
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+      parameters: []
+      security:
+        - bearerAuth: []
       responses:
         "201":
           description: OK
@@ -3477,8 +3563,8 @@ paths:
           required: true
           schema:
             type: string
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+      security:
+        - bearerAuth: []
       responses:
         "200":
           description: OK
@@ -3532,9 +3618,9 @@ paths:
         - Flota
       summary: Reglas de calificación del chofer
       operationId: getReglasChofer
-      parameters:
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+      parameters: []
+      security:
+        - bearerAuth: []
       responses:
         "200":
           description: OK
@@ -3556,9 +3642,9 @@ paths:
         - Flota
       summary: Crear regla de calificación
       operationId: postReglasChofer
-      parameters:
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+      parameters: []
+      security:
+        - bearerAuth: []
       responses:
         "201":
           description: OK
@@ -3632,8 +3718,8 @@ paths:
           required: true
           schema:
             type: string
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+      security:
+        - bearerAuth: []
       responses:
         "200":
           description: OK
@@ -3707,8 +3793,8 @@ paths:
           required: true
           schema:
             type: string
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+      security:
+        - bearerAuth: []
       responses:
         "201":
           description: OK
@@ -3753,8 +3839,8 @@ paths:
           required: true
           schema:
             type: string
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+      security:
+        - bearerAuth: []
       responses:
         "201":
           description: OK
@@ -3799,8 +3885,8 @@ paths:
           required: true
           schema:
             type: string
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+      security:
+        - bearerAuth: []
       responses:
         "201":
           description: OK
@@ -3845,8 +3931,8 @@ paths:
           required: true
           schema:
             type: string
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+      security:
+        - bearerAuth: []
       responses:
         "201":
           description: OK
@@ -3891,8 +3977,8 @@ paths:
           required: true
           schema:
             type: string
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+      security:
+        - bearerAuth: []
       responses:
         "201":
           description: OK
@@ -3937,8 +4023,8 @@ paths:
           required: true
           schema:
             type: string
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+      security:
+        - bearerAuth: []
       responses:
         "201":
           description: OK
@@ -3978,8 +4064,6 @@ paths:
       summary: Solicitudes por estado y lo que requiere atención
       operationId: getTablero
       parameters:
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
         - name: q
           in: query
           required: false
@@ -4001,6 +4085,8 @@ paths:
           schema:
             type: string
             pattern: ^\d+$
+      security:
+        - bearerAuth: []
       responses:
         "200":
           description: OK
@@ -4023,9 +4109,9 @@ paths:
         - Clientes
       summary: Buscar clientes (q, estado) con el resumen de sus documentos
       operationId: getClientes
-      parameters:
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+      parameters: []
+      security:
+        - bearerAuth: []
       responses:
         "200":
           description: OK
@@ -4047,9 +4133,9 @@ paths:
         - Clientes
       summary: Registrar cliente como prospecto
       operationId: postClientes
-      parameters:
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+      parameters: []
+      security:
+        - bearerAuth: []
       responses:
         "201":
           description: OK
@@ -4116,8 +4202,8 @@ paths:
           required: true
           schema:
             type: string
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+      security:
+        - bearerAuth: []
       responses:
         "200":
           description: OK
@@ -4145,8 +4231,8 @@ paths:
           required: true
           schema:
             type: string
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+      security:
+        - bearerAuth: []
       responses:
         "200":
           description: OK
@@ -4213,8 +4299,8 @@ paths:
           required: true
           schema:
             type: string
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+      security:
+        - bearerAuth: []
       responses:
         "200":
           description: OK
@@ -4243,8 +4329,8 @@ paths:
           required: true
           schema:
             type: string
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+      security:
+        - bearerAuth: []
       responses:
         "200":
           description: OK
@@ -4273,8 +4359,8 @@ paths:
           required: true
           schema:
             type: string
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+      security:
+        - bearerAuth: []
       responses:
         "200":
           description: OK
@@ -4317,8 +4403,8 @@ paths:
           required: true
           schema:
             type: string
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+      security:
+        - bearerAuth: []
       responses:
         "200":
           description: OK
@@ -4375,8 +4461,8 @@ paths:
           required: true
           schema:
             type: string
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+      security:
+        - bearerAuth: []
       responses:
         "200":
           description: OK
@@ -4421,8 +4507,8 @@ paths:
           required: true
           schema:
             type: string
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+      security:
+        - bearerAuth: []
       responses:
         "200":
           description: Archivo
@@ -4453,8 +4539,8 @@ paths:
           required: true
           schema:
             type: string
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+      security:
+        - bearerAuth: []
       responses:
         "200":
           description: OK
@@ -4477,9 +4563,9 @@ paths:
         - Expedientes
       summary: Registrar solicitud y abrir expediente
       operationId: postExpedientes
-      parameters:
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+      parameters: []
+      security:
+        - bearerAuth: []
       responses:
         "201":
           description: OK
@@ -4692,8 +4778,8 @@ paths:
           required: true
           schema:
             type: string
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+      security:
+        - bearerAuth: []
       responses:
         "200":
           description: OK
@@ -4722,8 +4808,8 @@ paths:
           required: true
           schema:
             type: string
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+      security:
+        - bearerAuth: []
       responses:
         "200":
           description: OK
@@ -4752,8 +4838,8 @@ paths:
           required: true
           schema:
             type: string
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+      security:
+        - bearerAuth: []
       responses:
         "200":
           description: OK
@@ -4960,8 +5046,8 @@ paths:
           required: true
           schema:
             type: string
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+      security:
+        - bearerAuth: []
       responses:
         "200":
           description: OK
@@ -5007,8 +5093,8 @@ paths:
           required: true
           schema:
             type: string
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+      security:
+        - bearerAuth: []
       responses:
         "200":
           description: Archivo
@@ -5039,8 +5125,8 @@ paths:
           required: true
           schema:
             type: string
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+      security:
+        - bearerAuth: []
       responses:
         "201":
           description: OK
@@ -5205,8 +5291,8 @@ paths:
           required: true
           schema:
             type: string
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+      security:
+        - bearerAuth: []
       responses:
         "200":
           description: OK
@@ -5371,8 +5457,8 @@ paths:
           required: true
           schema:
             type: string
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+      security:
+        - bearerAuth: []
       responses:
         "201":
           description: OK
@@ -5442,8 +5528,8 @@ paths:
           required: true
           schema:
             type: string
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+      security:
+        - bearerAuth: []
       responses:
         "200":
           description: OK
@@ -5543,8 +5629,8 @@ paths:
           required: true
           schema:
             type: string
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+      security:
+        - bearerAuth: []
       responses:
         "201":
           description: OK
@@ -5586,8 +5672,8 @@ paths:
           required: true
           schema:
             type: string
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+      security:
+        - bearerAuth: []
       responses:
         "200":
           description: OK
@@ -5616,8 +5702,8 @@ paths:
           required: true
           schema:
             type: string
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+      security:
+        - bearerAuth: []
       responses:
         "200":
           description: OK
@@ -5658,8 +5744,8 @@ paths:
           required: true
           schema:
             type: string
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+      security:
+        - bearerAuth: []
       responses:
         "200":
           description: OK
@@ -5688,8 +5774,8 @@ paths:
           required: true
           schema:
             type: string
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+      security:
+        - bearerAuth: []
       responses:
         "200":
           description: OK
@@ -5740,8 +5826,8 @@ paths:
           required: true
           schema:
             type: string
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+      security:
+        - bearerAuth: []
       responses:
         "200":
           description: OK
@@ -5770,8 +5856,8 @@ paths:
           required: true
           schema:
             type: string
-        - $ref: "#/components/parameters/XUser"
-        - $ref: "#/components/parameters/XRole"
+      security:
+        - bearerAuth: []
       responses:
         "201":
           description: OK
@@ -5802,20 +5888,11 @@ paths:
               required:
                 - motivo
 components:
-  parameters:
-    XUser:
-      name: X-User
-      in: header
-      required: true
-      schema:
-        type: string
-        pattern: ^d+$
-    XRole:
-      name: X-Role
-      in: header
-      required: true
-      schema:
-        type: string
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
   schemas:
     Error:
       type: object

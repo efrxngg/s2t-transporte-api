@@ -1,16 +1,25 @@
-import { and, asc, eq, inArray, max } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, max } from "drizzle-orm";
 import type { Auditoria } from "../../../Shared/application/Auditoria";
 import type { Actor } from "../../../Shared/domain/Actor";
 import { Conflicto, NoEncontrado, Prohibido, ReglaIncumplida } from "../../../Shared/domain/errors";
 import { ahora } from "../../../Shared/domain/Fecha";
 import type { Db, Tx } from "../../../Shared/infrastructure/persistence/db";
-import { permisos, roles, rolPermisos, usuarioRoles, usuarios } from "../../Shared/infrastructure/schema";
+import {
+  permisos,
+  roles,
+  rolPermisos,
+  tokensRefresco,
+  usuarioRoles,
+  usuarios,
+} from "../../Shared/infrastructure/schema";
+import { hashClave } from "../domain/Clave";
 import {
   CATALOGO_PERMISOS,
   FORMATO_CODIGO_PERMISO,
   PERMISOS_PROTEGIDOS,
   tieneConflictoDeFunciones,
 } from "../domain/Permisos";
+import { ahoraS } from "../domain/Tokens";
 
 export type DatosPermiso = { modulo: string; accion: string; descripcion: string };
 export type DatosUsuario = { nombre: string; cedula: string; correo: string; cargo: string };
@@ -218,7 +227,9 @@ export class AccesosService {
 
   /** Usuarios con sus roles y permisos efectivos (suma de sus roles, con el rol de origen). */
   async listarUsuarios() {
-    const lista = await this.db.select().from(usuarios).orderBy(asc(usuarios.nombre));
+    const filas = await this.db.select().from(usuarios).orderBy(asc(usuarios.nombre));
+    // El hash de la contraseña no sale nunca de aquí; solo si el usuario ya tiene una.
+    const lista = filas.map(({ claveHash, ...u }) => ({ ...u, tieneClave: claveHash != null }));
     const rolesList = await this.listarRoles();
     const ur = await this.db.select().from(usuarioRoles);
     // Un permiso desactivado no cuenta aunque el rol lo tenga marcado.
@@ -244,14 +255,6 @@ export class AccesosService {
         conflictoFunciones: tieneConflictoDeFunciones(efectivos.map((e) => e.codigo)),
       };
     });
-  }
-
-  /** Lista corta para el selector de ingreso: solo usuarios activos con al menos un rol. */
-  async usuariosParaIngreso() {
-    const lista = await this.listarUsuarios();
-    return lista
-      .filter((u) => u.activo && u.roles.length > 0)
-      .map((u) => ({ id: u.id, nombre: u.nombre, cargo: u.cargo, roles: u.roles }));
   }
 
   /** Lo que el BFF necesita en cada llamada: el usuario activo y los permisos del rol con que entró. */
@@ -284,13 +287,14 @@ export class AccesosService {
     return ctx;
   }
 
-  async crearUsuario(actor: Actor, datos: DatosUsuario, rolIds: number[]) {
+  async crearUsuario(actor: Actor, datos: DatosUsuario, rolIds: number[], clave: string) {
     await this.validarCorreoLibre(datos.correo);
     await this.validarRoles(rolIds);
+    const claveHash = await hashClave(clave);
     const id = await this.db.transaction(async (tx) => {
       const [u] = await tx
         .insert(usuarios)
-        .values({ ...datos, creadoEn: ahora(), actualizadoPor: actor.usuarioId, actualizadoEn: ahora() })
+        .values({ ...datos, claveHash, creadoEn: ahora(), actualizadoPor: actor.usuarioId, actualizadoEn: ahora() })
         .returning();
       if (!u) throw new Error("No se creó el usuario");
       if (rolIds.length) await tx.insert(usuarioRoles).values(rolIds.map((rolId) => ({ usuarioId: u.id, rolId })));
@@ -321,6 +325,42 @@ export class AccesosService {
     return this.usuario(id);
   }
 
+  /** Un administrador fija una contraseña nueva; las sesiones abiertas del usuario se cierran. */
+  async restablecerClave(actor: Actor, id: number, clave: string) {
+    await this.buscar(id);
+    const claveHash = await hashClave(clave);
+    await this.db.transaction(async (tx) => {
+      await tx
+        .update(usuarios)
+        .set({ claveHash, actualizadoPor: actor.usuarioId, actualizadoEn: ahora() })
+        .where(eq(usuarios.id, id));
+      await this.cerrarSesiones(tx, id);
+      await this.auditoria.registrar(tx, actor, "usuario.clave", "usuario", id, null, { clave: "restablecida" });
+    });
+    return this.usuario(id);
+  }
+
+  /** Fija la contraseña sin pasar por la API: para el primer administrador o una base migrada. */
+  async fijarClave(correo: string, clave: string) {
+    const [u] = await this.db
+      .select({ id: usuarios.id })
+      .from(usuarios)
+      .where(eq(usuarios.correo, correo.trim().toLowerCase()));
+    if (!u) throw new NoEncontrado("Usuario", correo);
+    await this.db
+      .update(usuarios)
+      .set({ claveHash: await hashClave(clave) })
+      .where(eq(usuarios.id, u.id));
+    await this.cerrarSesiones(this.db, u.id);
+  }
+
+  private async cerrarSesiones(db: Db | Tx, usuarioId: number) {
+    await db
+      .update(tokensRefresco)
+      .set({ revocadoEn: ahoraS() })
+      .where(and(eq(tokensRefresco.usuarioId, usuarioId), isNull(tokensRefresco.revocadoEn)));
+  }
+
   async cambiarEstadoUsuario(actor: Actor, id: number, activo: boolean, motivo: string) {
     const anterior = await this.buscar(id);
     if (!activo && id === actor.usuarioId) throw new ReglaIncumplida("No puede desactivar su propio usuario");
@@ -330,6 +370,7 @@ export class AccesosService {
         .update(usuarios)
         .set({ activo, motivoEstado: motivo, estadoCambiadoPor: actor.usuarioId, estadoCambiadoEn: ahora() })
         .where(eq(usuarios.id, id));
+      if (!activo) await this.cerrarSesiones(tx, id);
       await this.asegurarAdministrador(tx);
       await this.auditoria.registrar(
         tx,

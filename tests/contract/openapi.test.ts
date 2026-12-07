@@ -29,10 +29,11 @@ describe("Contrato OpenAPI", () => {
     }
   });
 
-  test("las operaciones protegidas piden X-User y X-Role", () => {
-    const tablero = contrato.paths["/tablero"].get.parameters.map((p: { $ref?: string }) => p.$ref);
-    expect(tablero).toContain("#/components/parameters/XUser");
-    expect(tablero).toContain("#/components/parameters/XRole");
+  test("las operaciones protegidas piden el token Bearer y las de /oauth son públicas", () => {
+    expect(contrato.paths["/tablero"].get.security).toEqual([{ bearerAuth: [] }]);
+    expect(contrato.components.securitySchemes.bearerAuth).toMatchObject({ type: "http", scheme: "bearer" });
+    expect(contrato.paths["/oauth/token"].post.security).toBeUndefined();
+    expect(contrato.paths["/oauth/revoke"].post.security).toBeUndefined();
   });
 
   test("una solicitud completa cumple el contrato y una sin tonelaje no", () => {

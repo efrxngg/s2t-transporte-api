@@ -5,8 +5,10 @@ import { crearApp } from "../src/apps/transporte/backend/app";
 import { crearContenedor } from "../src/apps/transporte/backend/container";
 import type { AlmacenAdjuntos } from "../src/Contexts/Shared/infrastructure/AlmacenAdjuntos";
 import { abrirBaseDeDatos } from "../src/Contexts/Shared/infrastructure/persistence/db";
-import { sembrar } from "../src/Contexts/Shared/infrastructure/persistence/semilla";
+import { CLAVE_DEMO, sembrar } from "../src/Contexts/Shared/infrastructure/persistence/semilla";
 
+export const SECRETO_PRUEBAS = "secreto-de-las-pruebas";
+export { CLAVE_DEMO };
 export const USUARIOS = { gerencia: 1, comercial: 2, operaciones: 3, asistente: 4 } as const;
 
 class AlmacenEnMemoria implements AlmacenAdjuntos {
@@ -24,12 +26,14 @@ export async function crearApiDePrueba(opciones: { conEjemplo?: boolean } = {}) 
   const carpeta = mkdtempSync(join(tmpdir(), "s2t-api-"));
   const db = await abrirBaseDeDatos(`file:${join(carpeta, "prueba.db").replaceAll("\\", "/")}`);
   await sembrar(db, opciones);
-  const app = crearApp(crearContenedor(db, new AlmacenEnMemoria()));
+  const k = crearContenedor(db, new AlmacenEnMemoria(), { secretoAuth: SECRETO_PRUEBAS });
+  const app = crearApp(k);
 
   const llamar = async (metodo: string, ruta: string, usuario: number | null, rol: string | null, cuerpo?: unknown) => {
     const headers: Record<string, string> = {};
-    if (usuario != null) headers["X-User"] = String(usuario);
-    if (rol) headers["X-Role"] = rol;
+    if (usuario != null && rol) {
+      headers.Authorization = `Bearer ${await k.autenticacion.firmarAcceso({ usuarioId: usuario, rol })}`;
+    }
     let body: FormData | string | undefined;
     if (cuerpo instanceof FormData) body = cuerpo;
     else if (cuerpo !== undefined) {
@@ -49,8 +53,13 @@ export async function crearApiDePrueba(opciones: { conEjemplo?: boolean } = {}) 
     put: (ruta: string, cuerpo?: unknown) => llamar("PUT", ruta, usuario, rol, cuerpo),
   });
 
+  /** Petición cruda a la app, para probar las cabeceras y los cuerpos del servidor OAuth. */
+  const cruda = (ruta: string, init?: RequestInit) => app.request(ruta, init);
+
   return {
     db,
+    k,
+    cruda,
     llamar,
     comercial: como(USUARIOS.comercial, "COMERCIAL"),
     operaciones: como(USUARIOS.operaciones, "OPERACIONES"),

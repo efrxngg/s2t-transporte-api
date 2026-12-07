@@ -1,7 +1,7 @@
 export class DomainError extends Error {
   constructor(
     message: string,
-    readonly status: 400 | 403 | 404 | 409 | 422,
+    readonly status: 400 | 401 | 403 | 404 | 409 | 422 | 429,
     readonly code: string,
     readonly detalle?: unknown,
   ) {
@@ -30,5 +30,17 @@ export class Conflicto extends DomainError {
 export class Prohibido extends DomainError {
   constructor(message: string, code = "PROHIBIDO") {
     super(message, 403, code);
+  }
+}
+
+export class NoAutenticado extends DomainError {
+  constructor(message: string, code = "NO_AUTENTICADO") {
+    super(message, 401, code);
+  }
+}
+
+export class DemasiadosIntentos extends DomainError {
+  constructor(message: string, code = "DEMASIADOS_INTENTOS", detalle?: unknown) {
+    super(message, 429, code, detalle);
   }
 }

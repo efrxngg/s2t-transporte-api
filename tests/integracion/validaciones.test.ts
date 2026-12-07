@@ -21,6 +21,7 @@ describe("Validaciones de entrada · accesos", () => {
       cedula: "1712345678",
       correo: "nuevo@transbolivariana.test",
       roles: [],
+      clave: "Clave2026ok",
     });
     expect(r.status).toBe(400);
     expect(campos(r)).toEqual(["cedula"]);
@@ -34,6 +35,7 @@ describe("Validaciones de entrada · accesos", () => {
       cedula: "0400791281",
       correo: "nuevo@transbolivariana.test",
       roles: [],
+      clave: "Clave2026ok",
     });
     expect(r.status).toBe(201);
   });

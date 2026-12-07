@@ -55,11 +55,33 @@ export const usuarios = sqliteTable("par_usuarios", {
   cedula: text("cedula").notNull(),
   correo: text("correo").notNull().unique(),
   cargo: text("cargo").notNull().default(""),
+  // Argon2id de la contraseña. Nulo: el usuario aún no puede iniciar sesión (lo fija un administrador).
+  claveHash: text("clave_hash"),
   ultimoAcceso: text("ultimo_acceso"),
   creadoEn: text("creado_en").notNull(),
   ...auditoriaCambio,
   ...desactivacion,
 });
+
+/**
+ * Tokens de refresco de OAuth 2.0. Se guarda solo el SHA-256 del token. Cada uso lo consume y emite
+ * otro de la misma familia; presentar uno ya usado revoca la familia entera (robo del token).
+ */
+export const tokensRefresco = sqliteTable(
+  "par_tokens_refresco",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    hash: text("hash").notNull().unique(),
+    familia: text("familia").notNull(),
+    usuarioId: integer("usuario_id").notNull(),
+    rol: text("rol").notNull(),
+    creadoEn: integer("creado_en").notNull(),
+    expiraEn: integer("expira_en").notNull(),
+    usadoEn: integer("usado_en"),
+    revocadoEn: integer("revocado_en"),
+  },
+  (t) => [index("par_tokens_refresco_familia").on(t.familia), index("par_tokens_refresco_usuario").on(t.usuarioId)],
+);
 
 export const usuarioRoles = sqliteTable(
   "par_usuario_roles",

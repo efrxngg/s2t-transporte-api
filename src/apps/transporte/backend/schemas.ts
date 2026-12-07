@@ -1,4 +1,5 @@
 import * as v from "valibot";
+import { esClaveValida, MENSAJE_CLAVE } from "../../../Contexts/Parametros/Accesos/domain/Clave";
 import {
   esAnioVehiculo,
   esCedulaEcuatoriana,
@@ -98,7 +99,25 @@ export const Usuario = v.object({
   correo: v.pipe(v.string(), v.trim(), v.toLowerCase(), v.email("Correo inválido")),
   cargo: v.pipe(v.optional(v.string(), ""), v.trim(), v.maxLength(120)),
 });
-export const UsuarioNuevo = v.object({ ...Usuario.entries, roles: v.array(id) });
+// La contraseña no se recorta: los espacios cuentan.
+const clave = v.pipe(v.string("Obligatoria"), v.check(esClaveValida, MENSAJE_CLAVE));
+export const UsuarioNuevo = v.object({ ...Usuario.entries, roles: v.array(id), clave });
+export const ClaveNueva = v.object({ clave });
+
+// ---------- OAuth 2.0 (RFC 6749): el cuerpo llega como JSON o application/x-www-form-urlencoded ----------
+
+const obligatorio = v.pipe(v.string("Obligatorio"), v.minLength(1, "Obligatorio"));
+export const TokenSolicitud = v.variant("grant_type", [
+  v.object({
+    grant_type: v.literal("password"),
+    username: v.pipe(v.string("Obligatorio"), v.trim(), v.minLength(1, "Obligatorio")),
+    password: obligatorio,
+    // «rol:CODIGO»: con qué rol entra un usuario que tiene varios.
+    scope: v.optional(v.string()),
+  }),
+  v.object({ grant_type: v.literal("refresh_token"), refresh_token: obligatorio }),
+]);
+export const RevocarSolicitud = v.object({ token: obligatorio });
 export const RolesDeUsuario = v.object({ roles: v.array(id) });
 export const Permiso = v.object({ modulo: texto(60), accion: texto(80), descripcion: texto(300) });
 export const PermisoNuevo = v.object({ codigo: texto(60), ...Permiso.entries });

@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, test } from "bun:test";
 import { hoy, sumarDias } from "../../src/Contexts/Shared/domain/Fecha";
-import { crearApiDePrueba, solicitudBase, USUARIOS } from "../helpers";
+import { CLAVE_DEMO, crearApiDePrueba, solicitudBase, USUARIOS } from "../helpers";
 
 let api: Awaited<ReturnType<typeof crearApiDePrueba>>;
 const fechaCargue = sumarDias(hoy(), 15);
@@ -268,6 +268,9 @@ describe("Reglas de control", () => {
     const usuarios = await api2.gerencia.get("/accesos/usuarios");
     const lucia = usuarios.json.find((u: { id: number }) => u.id === USUARIOS.asistente);
     expect(lucia.conflictoFunciones).toBe(true);
+    // El hash de la contraseña no sale por la API.
+    expect(lucia.claveHash).toBeUndefined();
+    expect(lucia.tieneClave).toBe(true);
     expect(lucia.permisosEfectivos.find((p: { codigo: string }) => p.codigo === "solicitud.ver").origen).toEqual([
       "Comercial",
       "Operaciones",
@@ -278,8 +281,18 @@ describe("Reglas de control", () => {
     });
     const ctx = await api2.asistenteComercial.get("/accesos/contexto");
     expect(ctx.status).toBe(403);
-    const lista = await api2.llamar("GET", "/accesos/ingreso/usuarios", null, null);
-    expect(lista.json.map((u: { id: number }) => u.id)).not.toContain(USUARIOS.asistente);
+    const entrar = await api2.cruda("/oauth/token", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        grant_type: "password",
+        username: lucia.correo,
+        password: CLAVE_DEMO,
+        scope: "rol:COMERCIAL",
+      }),
+    });
+    expect(entrar.status).toBe(403);
+    expect(((await entrar.json()) as { error: { codigo: string } }).error.codigo).toBe("USUARIO_INACTIVO");
   });
 
   test("siempre queda un usuario activo que administra usuarios", async () => {
@@ -302,7 +315,9 @@ describe("Reglas de control", () => {
     expect(aprob.json).toHaveLength(1);
   });
 
-  test("sin X-User y X-Role la API rechaza la llamada", async () => {
-    expect((await api.llamar("GET", "/tablero", null, null)).status).toBe(401);
+  test("sin token la API rechaza la llamada", async () => {
+    const r = await api.llamar("GET", "/tablero", null, null);
+    expect(r.status).toBe(401);
+    expect(r.json.error.codigo).toBe("SIN_TOKEN");
   });
 });

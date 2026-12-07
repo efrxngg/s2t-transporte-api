@@ -1,7 +1,11 @@
+import { hashClave } from "../../../Parametros/Accesos/domain/Clave";
 import { CATALOGO_PERMISOS, PERMISOS_POR_ROL } from "../../../Parametros/Accesos/domain/Permisos";
 import { ahora, anio, hoy, sumarDias } from "../../domain/Fecha";
 import type { Db } from "./db";
 import * as t from "./schema";
+
+/** Contraseña de los usuarios de la semilla (solo demostración y desarrollo). */
+export const CLAVE_DEMO = process.env.SEED_CLAVE ?? "Transporte2026";
 
 /**
  * Valores iniciales del «modelo flexible» del PRD. La empresa los reemplaza en el sprint 0
@@ -40,7 +44,7 @@ export async function sembrar(db: Db, opciones: { conEjemplo?: boolean; hoy?: st
       {
         nombre: "Ing. Johann Benítez",
         cedula: "1700000001",
-        correo: "jbenitez@transbolivariana.test",
+        correo: "gerencia@transbolivariana.test",
         cargo: "Subgerente",
         roles: ["GERENCIA"],
       },
@@ -67,10 +71,12 @@ export async function sembrar(db: Db, opciones: { conEjemplo?: boolean; hoy?: st
       },
     ];
     const usuarioIds: number[] = [];
+    // La misma contraseña de demostración para todos; en un despliegue real se restablece (scripts/clave.ts).
+    const claveHash = await hashClave(CLAVE_DEMO);
     for (const { roles: susRoles, ...u } of usuarios) {
       const [fila] = await tx
         .insert(t.usuarios)
-        .values({ ...u, creadoEn: momento })
+        .values({ ...u, claveHash, creadoEn: momento })
         .returning();
       if (!fila) throw new Error("usuario");
       usuarioIds.push(fila.id);

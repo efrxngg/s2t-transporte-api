@@ -5,6 +5,7 @@ import { ExpedientesService } from "../../../Contexts/Expedientes/Solicitudes/ap
 import { TableroService } from "../../../Contexts/Expedientes/Tablero/application/TableroService";
 import { VerificacionService } from "../../../Contexts/Expedientes/Verificacion/application/VerificacionService";
 import { AccesosService } from "../../../Contexts/Parametros/Accesos/application/AccesosService";
+import { AutenticacionService } from "../../../Contexts/Parametros/Accesos/application/AutenticacionService";
 import { ComercialService } from "../../../Contexts/Parametros/Comercial/application/ComercialService";
 import { FlotaService } from "../../../Contexts/Parametros/Flota/application/FlotaService";
 import { LocalidadesService } from "../../../Contexts/Parametros/Localidades/application/LocalidadesService";
@@ -16,12 +17,13 @@ import type { AlmacenAdjuntos } from "../../../Contexts/Shared/infrastructure/Al
 import type { Db } from "../../../Contexts/Shared/infrastructure/persistence/db";
 import { expAuditoria, parAuditoria } from "../../../Contexts/Shared/infrastructure/persistence/schema";
 
-export function crearContenedor(db: Db, almacen: AlmacenAdjuntos) {
+export function crearContenedor(db: Db, almacen: AlmacenAdjuntos, opciones: { secretoAuth: string }) {
   // Una auditoría por dominio, cada una en su tabla.
   const auditoriaParametros = new Auditoria(db, parAuditoria, "PARAMETROS");
   const auditoriaExpedientes = new Auditoria(db, expAuditoria, "EXPEDIENTES");
 
   const accesos = new AccesosService(db, auditoriaParametros);
+  const autenticacion = new AutenticacionService(db, accesos, { secreto: opciones.secretoAuth });
   const localidades = new LocalidadesService(db, auditoriaParametros);
   const rutas = new RutasService(db, auditoriaParametros, localidades);
   const tarifas = new TarifasService(db, auditoriaParametros);
@@ -43,6 +45,7 @@ export function crearContenedor(db: Db, almacen: AlmacenAdjuntos) {
     auditoriaParametros,
     auditoriaExpedientes,
     accesos,
+    autenticacion,
     localidades,
     rutas,
     tarifas,

@@ -22,21 +22,18 @@ export function rutasDeAccesos(app: Hono<Env>, k: Contenedor) {
       return c.json(await k.accesos.contexto(usuarioId, rol ?? ""));
     },
   );
-  app.post(
-    "/accesos/ingreso",
-    d.op("post", "/accesos/ingreso", "Registrar el ingreso del usuario elegido"),
-    async (c) => {
-      const { usuarioId, rol } = c.get("actor");
-      return c.json(await k.accesos.registrarIngreso(usuarioId, rol ?? ""));
-    },
-  );
   app.get("/accesos/usuarios", d.op("get", "/accesos/usuarios", "Usuarios con roles y permisos efectivos"), async (c) =>
     c.json(await k.accesos.listarUsuarios()),
   );
   app.post("/accesos/usuarios", d.json("post", "/accesos/usuarios", "Crear usuario", S.UsuarioNuevo), async (c) => {
-    const { roles, ...datos } = c.req.valid("json");
-    return c.json(await k.accesos.crearUsuario(c.get("actor"), datos, roles), 201);
+    const { roles, clave, ...datos } = c.req.valid("json");
+    return c.json(await k.accesos.crearUsuario(c.get("actor"), datos, roles, clave), 201);
   });
+  app.put(
+    "/accesos/usuarios/:id/clave",
+    d.json("put", "/accesos/usuarios/:id/clave", "Restablecer la contraseña de un usuario", S.ClaveNueva),
+    async (c) => c.json(await k.accesos.restablecerClave(c.get("actor"), idParam(c), c.req.valid("json").clave)),
+  );
   app.put("/accesos/usuarios/:id", d.json("put", "/accesos/usuarios/:id", "Editar usuario", S.Usuario), async (c) =>
     c.json(await k.accesos.editarUsuario(c.get("actor"), idParam(c), c.req.valid("json"))),
   );

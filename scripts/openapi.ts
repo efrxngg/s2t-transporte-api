@@ -24,8 +24,6 @@ export function construirOpenApi() {
       required: true,
       schema: { type: "string" },
     }));
-    if (!op.publica)
-      parametros.push({ $ref: "#/components/parameters/XUser" }, { $ref: "#/components/parameters/XRole" });
     if (op.consulta) {
       const props = (esquema(op.consulta).properties ?? {}) as Record<string, unknown>;
       for (const [name, schema] of Object.entries(props))
@@ -36,8 +34,9 @@ export function construirOpenApi() {
       summary: op.resumen,
       operationId: `${op.metodo}${ruta.replace(/[{}]/g, "").replace(/[^a-zA-Z0-9]+(.)?/g, (_m, c: string) => (c ? c.toUpperCase() : ""))}`,
       parameters: parametros,
+      ...(op.publica ? {} : { security: [{ bearerAuth: [] }] }),
       responses: {
-        [op.metodo === "post" && op.cuerpo ? "201" : "200"]: op.binaria
+        [op.metodo === "post" && op.cuerpo && !op.publica ? "201" : "200"]: op.binaria
           ? {
               description: "Archivo",
               content: { "application/octet-stream": { schema: { type: "string", format: "binary" } } },
@@ -81,14 +80,13 @@ export function construirOpenApi() {
       title: "s2t-transporte-api",
       version: paquete.version,
       description:
-        "Módulos expedientes y parámetros del Módulo de Transporte SCRUM2TRANS. Solo la llama s2t-consola-bff, que envía el usuario y el rol en X-User y X-Role.",
+        "Módulos expedientes y parámetros del Módulo de Transporte SCRUM2TRANS. Solo la llama s2t-consola-bff. Es también el servidor de autorización OAuth 2.0 (/oauth/token): el acceso es un JWT en Authorization: Bearer.",
     },
     servers: [{ url: "http://localhost:3002" }],
     paths,
     components: {
-      parameters: {
-        XUser: { name: "X-User", in: "header", required: true, schema: { type: "string", pattern: "^d+$" } },
-        XRole: { name: "X-Role", in: "header", required: true, schema: { type: "string" } },
+      securitySchemes: {
+        bearerAuth: { type: "http", scheme: "bearer", bearerFormat: "JWT" },
       },
       schemas: {
         Error: {

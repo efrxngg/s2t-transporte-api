@@ -18,16 +18,23 @@ bun run dev          # http://localhost:3002
 
 Las migraciones de `drizzle/` se aplican solas al arrancar. `bun run db:seed -- --sin-ejemplo` siembra sin el expediente de ejemplo.
 
-## Seguridad simulada
+## Autenticación (OAuth 2.0)
 
-El MVP no tiene contraseñas ni sesiones. Cada llamada trae dos cabeceras que pone el BFF:
+La API es el servidor de autorización del módulo y también el servidor de recursos.
 
-| Cabecera | Valor |
+| Endpoint | Qué hace |
 | --- | --- |
-| `X-User` | id del usuario elegido en la consola |
-| `X-Role` | código del rol con que entró (`COMERCIAL`, `OPERACIONES`, `GERENCIA`) |
+| `POST /oauth/token` con `grant_type=password`, `username` (correo), `password` y, si el usuario tiene varios roles, `scope=rol:CODIGO` | Devuelve `access_token` (JWT HS256, 15 min), `refresh_token` (opaco, 8 h), `token_type`, `expires_in` y `scope`. Acepta JSON o `application/x-www-form-urlencoded`. |
+| `POST /oauth/token` con `grant_type=refresh_token` y `refresh_token` | Entrega un par nuevo y consume el anterior. Presentar uno ya usado revoca toda la sesión. |
+| `POST /oauth/revoke` con `token` | Cierra la sesión (RFC 7009). |
 
-La API las usa para la auditoría, para la separación de funciones (R12: nadie aprueba lo que creó) y para el permiso `cotizacion.ajustar` (R08). Los permisos por pantalla los valida el BFF.
+Todo lo demás pide `Authorization: Bearer <access_token>`; el actor (usuario y rol) sale del token y sirve para la auditoría, la separación de funciones (R12: nadie aprueba lo que creó) y el permiso `cotizacion.ajustar` (R08). Los permisos por pantalla los valida el BFF.
+
+- Las contraseñas se guardan con Argon2id; el hash no sale por ninguna ruta. Tienen de 8 a 100 caracteres, con una letra y un número.
+- Cinco fallos seguidos bloquean el correo 15 minutos (en memoria: se reinicia con el servicio).
+- Un administrador pone la contraseña al crear el usuario y la restablece con `PUT /accesos/usuarios/:id/clave`, que cierra las sesiones abiertas del usuario. Desactivar un usuario también las cierra.
+- `AUTH_SECRET` firma los tokens y es obligatorio con `NODE_ENV=production`; en desarrollo se usa uno fijo con un aviso.
+- La semilla deja a los cuatro usuarios con la contraseña `Transporte2026` (`SEED_CLAVE` la cambia): solo para desarrollo. En una base ya creada: `bun scripts/clave.ts <correo> <contraseña>`.
 
 ## Estructura
 
